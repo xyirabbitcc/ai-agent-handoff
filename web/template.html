@@ -7,6 +7,16 @@
 <meta name="referrer" content="no-referrer">
 <title>Claude Code ↔ Codex Task Handoff</title>
 <meta name="description" content="Switch between Claude Code and Codex without repeating your instructions. Review the task, Git changes and checks locally.">
+<link rel="canonical" href="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Claude Code ↔ Codex Task Handoff">
+<meta property="og:description" content="Switch coding agents mid-task. See the latest correction, changed files and failing check in a working example.">
+<meta property="og:url" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
+<meta property="og:image" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/share.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Claude Code to Codex handoff showing a corrected requirement, a Git change and a failed test.">
+<meta name="twitter:card" content="summary_large_image">
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -17,7 +27,7 @@
    <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
   </svg><span>Claude Code ↔ Codex <span class="product" data-i="product">Task Handoff</span></span></div>
   <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
-    <a href="https://github.com/xyirabbitcc/claude-codex-task-handoff" class="repo" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GitHub ↗</a>
+    <a href="https://github.com/xyirabbitcc/claude-codex-task-handoff" class="repo" target="_blank" rel="noopener noreferrer" id="repo"><i data-icon="star"></i><span data-i="star"></span><span class="compact">GitHub</span></a>
     <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
     <button class="plain" id="locale">中文</button></div>
  </nav>
@@ -62,7 +72,10 @@
    <div id="status"><span id="length"></span><span id="masks"></span></div>
   </article>
  </div>
- <footer><span><i data-icon="lock"></i><span data-i="foot"></span></span><button class="text" id="locate" data-i="locate"></button></footer>
+ <footer><span><i data-icon="lock"></i><span data-i="foot"></span></span><div class="resources">
+   <button class="text" id="share" hidden><i data-icon="link"></i><span data-i="share"></span></button>
+   <button class="text" id="locate" data-i="locate"></button>
+  </div></footer>
 </main>
 <dialog id="modal"><div class="modal-title"><h2 id="modalTitle"></h2><button id="close" class="plain"><i data-icon="x"></i></button></div>
 <div id="modalBody"></div></dialog>

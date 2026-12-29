@@ -3,6 +3,7 @@ const localReport = null
 const $ = id => document.getElementById(id)
 const words = {
   en: {
+    star:'Star on GitHub',share:'Copy demo link',shared:'Demo link copied. Only the built-in example is shared.',
     private:'Local only', guide:'CLI guide',product:'Task Handoff',title:'Review your handoff',subtitle:'Choose which requests, file changes and checks the next coding agent will see.',
     drop:'Drop a .jsonl file here or',open:'Open session',route:'Agent route',include:'Include in prompt',
     requests:'User requests',files:'Files & Git state',checks:'Recorded checks',notes:'Assistant notes',
@@ -20,6 +21,7 @@ const words = {
     remove:'Leaving this session will clear the current selection and next step. Continue?',load:'Loading session…',status:'Review before sharing'
   },
   zh: {
+    star:'去 GitHub 点 Star',share:'复制示例链接',shared:'链接已复制，仅含内置示例。',
     private:'仅限本地',guide:'命令行指南',product:'任务交接',title:'确认交接内容',subtitle:'选出要交给下一个编程助手的需求、文件改动和检查记录。',
     drop:'拖入 .jsonl 文件，或',open:'打开会话',route:'交接方向',include:'交接内容',requests:'用户要求',files:'文件与 Git 状态',checks:'检查记录',notes:'助手说明',
     budget:'字数上限',next:'下一步',optional:'选填',rich:'预览',copy:'复制提示词',foot:'会话在本机处理。分享前请检查敏感信息。',locate:'会话文件在哪里？',
@@ -35,6 +37,8 @@ const words = {
   }
 }
 const paths = {
+  star:'M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z',
+  link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   term:'M4 6l6 6-6 6m9 0h7', swap:'M3 8h17l-4-4M21 16H4l4 4',arrow:'M3 12h17m-6-6 6 6-6 6',
   file:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5',folder:'M2 19V5a1 1 0 0 1 1-1h6l3 3h8a1 1 0 0 1 1 1v2M2 20l3-9h17l-3 9z',
   chat:'M21 15a3 3 0 0 1-3 3H9l-6 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 9h8m-8 4h5',
@@ -66,7 +70,26 @@ function agent(node, source) {
     : '<svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path d="M12 30a9 9 0 0 1-3-17.5A10 10 0 0 1 28.2 15 7.6 7.6 0 0 1 27 30Z" fill="#e5efff" stroke="#2675eb" stroke-width="2.9" stroke-linejoin="round"/><path d="M11 17l4 4-4 4m8-1h5" stroke="#2675eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   node.replaceChildren(glyph, tag('span','',names[source]))
 }
-let lang = localReport?.options.lang || (navigator.language.startsWith('zh') ? 'zh' : 'en')
+const params = new URLSearchParams(location.search)
+const requestedLang = params.get('lang')
+let lang = localReport?.options.lang || (['en','zh'].includes(requestedLang) ? requestedLang :
+  navigator.language.startsWith('zh') ? 'zh' : 'en')
+
+// Only the two built-in examples have translations. Never rewrite a user's transcript.
+const zhDemo = {
+  claude: {
+    users: ['顾客点两次支付会被扣两次钱。请修好这个问题，保持结账 API 不变。',
+      '改在服务端处理。复用现有订单 ID，不要引入新依赖。',
+      '先解决并发问题，再跑一次结账测试。改动先别提交。'],
+    notes: ['我可以给前端支付按钮加防抖。',
+      '顺序重试时已能返回首次支付的收据。并发测试仍然失败，两个请求都在写入之前读到了旧数据。']
+  },
+  codex: {
+    users: ['本地有两万条记录，搜索框输入要流畅。不要请求服务器。',
+      '接下来处理过期响应。只有最新的查询能更新列表，请测试响应乱序的情况。'],
+    notes: ['我把筛选移到了 Worker 里，保留了原有的排序规则。']
+  }
+}
 let session, git, sample, chosen, promptText, raw = false, currentName, toastTimer
 const t = key => words[lang][key]
 const number = value => value.toLocaleString('en-US')
@@ -80,6 +103,8 @@ function language() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
   document.title = 'Claude Code ↔ Codex ' + t('product')
   document.querySelectorAll('[data-i]').forEach(node => node.textContent = t(node.dataset.i))
+  $('repo').setAttribute('aria-label', t('star'))
+  $('share').hidden = !sample
   $('locale').textContent = lang === 'en' ? '中文' : 'EN'
   $('next').placeholder = t('placeholder')
   $('guide').setAttribute('aria-label', t('guide'))
@@ -163,12 +188,16 @@ function preview(text) {
   }
   paper.scrollTop = scroll
 }
+function displaySession() {
+  return sample && lang === 'zh' ? { ...session, ...zhDemo[session.source] } : session
+}
 function render() {
   const budget = Number($('budget').value)
   $('cap').textContent = number(budget)
   $('budget').style.setProperty('--value', (budget-1800)/222 + '%')
-  const subset = session.users.filter((s,i) => chosen[i])
-  const b = buildBrief({...session, users:subset}, { lang, budget, git, next:$('next').value,
+  const display = displaySession()
+  const subset = display.users.filter((s,i) => chosen[i])
+  const b = buildBrief({...display, users:subset}, { lang, budget, git, next:$('next').value,
     includeFiles:$('files').checked, includeNotes:$('notes').checked, includeChecks:$('checks').checked })
   promptText = b.text
   $('edit').textContent = t('edit') + ' ' + subset.length + '/' + session.users.length
@@ -192,7 +221,7 @@ function chooseTurns() {
   const body = $('modalBody')
   body.replaceChildren()
   const choices = chosen.slice()
-  session.users.forEach((value,i) => {
+  displaySession().users.forEach((value,i) => {
     const label = tag('label')
     const box = tag('input')
     box.type = 'checkbox'
@@ -220,18 +249,19 @@ async function importFile(files) {
     load(data, file.name)
   } catch { toast(t('invalid')) }
 }
-async function copy() {
-  try { await navigator.clipboard.writeText(promptText) }
+async function copy(value, demoLink = false) {
+  try { await navigator.clipboard.writeText(value) }
   catch {
     const temp = tag('textarea')
-    temp.value = promptText
+    temp.value = value
     document.body.append(temp)
     temp.select()
     let ok = false
     try { ok = document.execCommand('copy') } finally { temp.remove() }
+    if (!ok && demoLink) return window.prompt(t('share'), value)
     if (!ok) { $('raw').click(); return toast(t('failed')) }
   }
-  toast(t('copied'))
+  toast(t(demoLink ? 'shared' : 'copied'))
 }
 function download() {
   const link = tag('a')
@@ -253,7 +283,15 @@ $('reverse').onclick = $('example').onclick = () => {
 $('open').onclick = () => $('file').click()
 $('file').onchange = e => { importFile(e.target.files); e.target.value = '' }
 $('download').onclick = download
-$('copy').onclick = copy
+$('copy').onclick = () => copy(promptText)
+$('share').onclick = () => {
+  if (!sample) return
+  // The share URL never contains user data, local paths or arbitrary query parameters.
+  const link = new URL('https://xyirabbitcc.github.io/claude-codex-task-handoff/')
+  link.searchParams.set('from', session.source === 'codex' ? 'codex' : 'claude')
+  link.searchParams.set('lang', lang === 'zh' ? 'zh' : 'en')
+  copy(link.href, true)
+}
 $('raw').onclick = () => { raw = true; render(); $('paper').scrollTop = 0 }
 $('rich').onclick = () => { raw = false; render(); $('paper').scrollTop = 0 }
 for (const id of ['budget','next','notes','files','checks']) $(id).oninput = render
@@ -264,4 +302,4 @@ window.addEventListener('dragover', e => {
 window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropzone').hidden = true })
 window.addEventListener('drop', e => { e.preventDefault(); $('dropzone').hidden = true; importFile(e.dataTransfer.files) })
 if (localReport) load(localReport.session, '', false, localReport.git, localReport.options)
-else example('claude')
+else example(params.get('from') === 'codex' ? 'codex' : 'claude')

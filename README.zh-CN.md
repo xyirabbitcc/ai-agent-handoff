@@ -2,9 +2,11 @@
 
 **换个编程助手，接着上次的任务做，不用重新讲需求。**
 
-[在线试用](https://xyirabbitcc.github.io/claude-codex-task-handoff/) · [English](README.md) · [下载离线页面](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT 协议](LICENSE)
+[试用 Claude Code → Codex](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=zh) · [试用 Codex → Claude Code](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=codex&lang=zh) · [English](README.md) · [下载离线页面](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT 协议](LICENSE)
 
-比如，你让 Claude Code 排查重复扣款，中途把要求改成“只改服务端，别动接口”。测试还没通过，额度却用完了。在原项目里运行下面的命令，就能先看到 Codex 将收到的要求、文件变化和检查记录。
+> “改在服务端处理。复用现有订单 ID，不要引入新依赖。”
+
+Claude Code 正在修复重复扣款，刚收到这条更正，并发测试还没过。换到 Codex 时，在原项目目录运行下面这条命令，先检查它会收到的需求、文件改动和测试记录。
 
 ```sh
 npx github:xyirabbitcc/claude-codex-task-handoff to codex --lang zh
@@ -12,11 +14,11 @@ npx github:xyirabbitcc/claude-codex-task-handoff to codex --lang zh
 
 从 Codex 交给 Claude Code，换成 `to claude`。生成交接材料时不调用模型，也不需要 API Key。
 
-[![任务交接页展示需求更正、Git 文件状态和失败的测试记录](assets/preview-zh.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/)
+[![任务交接页展示需求更正、Git 文件状态和失败的测试记录](assets/preview-zh.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=zh)
 
 ## 不想装工具时
 
-打开[交接页面](https://xyirabbitcc.github.io/claude-codex-task-handoff/)，点击「切换示例」体验两个方向。也可以把 [docs/index.html](docs/index.html) 保存到电脑，断网后双击打开。
+打开[交接页面](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=zh)，点击「切换示例」体验两个方向。也可以把 [docs/index.html](docs/index.html) 保存到电脑，断网后双击打开。「复制示例链接」仅分享内置示例的方向和语言，不含你输入的内容。
 
 1. 拖入一个会话文件。Codex 通常在 `~/.codex/sessions/年/月/日/`，Claude Code 通常在 `~/.claude/projects/项目目录/`。macOS 选择文件时按 `⌘⇧G` 可以输入路径。
 2. 点击「筛选」，移除不相关的用户消息。按需保留文件路径、检查记录和助手说明，补上下一步。

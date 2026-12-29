@@ -2,9 +2,11 @@
 
 **Switch between Claude Code and Codex without explaining the task again.**
 
-[Try the interactive demo](https://xyirabbitcc.github.io/claude-codex-task-handoff/) · [中文说明](README.zh-CN.md) · [Download the offline viewer](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT](LICENSE)
+[Try Claude Code → Codex](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=en) · [Try Codex → Claude Code](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=codex&lang=en) · [中文说明](README.zh-CN.md) · [Download the offline viewer](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT](LICENSE)
 
-Claude Code hit a limit halfway through a fix. The last test failed. You also changed the requirements three messages ago. Run the following command **inside that project** to review what Codex will receive.
+> “Do it on the server instead. Reuse the existing order ID. No new dependencies.”
+
+Claude Code hit a limit halfway through a checkout fix. The concurrency test still fails. Run this **inside the project** to review the correction, changed files and test history before Codex takes over.
 
 ```sh
 npx github:xyirabbitcc/claude-codex-task-handoff to codex
@@ -12,11 +14,11 @@ npx github:xyirabbitcc/claude-codex-task-handoff to codex
 
 To hand a Codex task back to Claude Code, use `to claude`. The tool picks a local session, quotes your requests and adds the current Git state. You review the prompt before the other CLI opens. Preparing it requires no API key.
 
-[![Offline viewer with an example checkout bug, a later correction, two changed files and a failing check](assets/preview.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/)
+[![Offline viewer with an example checkout bug, a later correction, two changed files and a failing check](assets/preview.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=en)
 
 ## Try it with no setup
 
-Open the [viewer](https://xyirabbitcc.github.io/claude-codex-task-handoff/) and click **Switch example** to try both directions. Drop a local `.jsonl` file, deselect unrelated turns, add a next step and copy the Markdown into a fresh chat. All parsing runs in the browser. You can also save [docs/index.html](docs/index.html) and open it offline.
+Open the [viewer](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&lang=en) and click **Switch example** to try both directions. Drop a local `.jsonl` file, deselect unrelated turns, add a next step and copy the Markdown into a fresh chat. All parsing runs in the browser. You can also save [docs/index.html](docs/index.html) and open it offline. **Copy demo link** shares only the example direction and language. It leaves out all edits.
 
 The browser only sees files you choose. The CLI can additionally inspect the current worktree. Both use the same parser and prompt builder.
 
