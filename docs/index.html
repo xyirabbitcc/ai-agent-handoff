@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>DiffCarry — Claude Code ↔ Codex</title>
+<style>:root{--ink:#1b1d29;--sub:#686b7c;--line:#e4e5ec;--purple:#6046eb;--pale:#f2efff;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f6f7fa;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea,input{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:white;border:1px solid var(--line);border-radius:9px;padding:0 14px;font-weight:550;font-size:13px;cursor:pointer;height:38px;white-space:nowrap;transition:box-shadow .15s,background .15s}
+button:hover{background:#f5f5f9}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,#paper:focus-visible{outline:3px solid #b7aaff;outline-offset:2px}
+button.primary,button.dark{color:#fff;border-color:transparent;background:var(--purple);box-shadow:0 2px 4px #4625aa1c,inset 0 1px 0 #ffffff26}
+button.dark{background:#20212d;height:42px;padding:0 18px}
+button.primary:hover,button.dark:hover{background:#4936c6}
+button.plain,button.text{border:none;background:none;height:auto;padding:4px;color:var(--sub)}
+button.text{color:#5943d2;font-size:12px;padding:0}
+button.plain:hover,button.text:hover{color:var(--purple);text-decoration:underline}
+svg,i{display:inline-flex;flex-shrink:0;vertical-align:middle}
+h1,h2,h3,p{margin:0}
+.wrap{width:min(1152px,calc(100% - 80px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav,.brand,.links,.private,.intro,.open-row,.label-row,.route,.agent,.source-row,#options label,.toolbar,.tabs,.actions,#status,footer,footer>span,.modal-title,.path,.paper-title,.tag,.warnings,.smallrow{display:flex;align-items:center}
+nav,.intro,.label-row,.toolbar,#status,footer,.modal-title,.smallrow{justify-content:space-between}
+nav{height:70px}
+.brand{font-size:21px;font-weight:710;letter-spacing:-.9px;gap:9px}
+.links{gap:21px}
+.private{font-size:12px;font-weight:500;color:#39745f;gap:6px}
+#locale{border-left:1px solid var(--line);border-radius:0;padding:0 0 0 21px}
+.intro{margin:34px auto 26px;gap:14px}
+h1{font-size:32px;line-height:1.25;letter-spacing:-1.2px;font-weight:690}
+.intro p{margin-top:6px;color:var(--sub);font-size:14px}
+.open-row{gap:15px;font-size:12px;color:var(--sub)}
+.workspace{display:grid;grid-template-columns:335px minmax(0,1fr);gap:22px}
+.panel{border:1px solid #e0e1e9;border-radius:17px;background:#fff;box-shadow:0 2px 4px #20244404,0 6px 18px #20244403;min-width:0;overflow:hidden}
+section{padding:21px 22px}
+section+section{border-top:1px solid var(--line)}
+h2{font-size:14px;font-weight:640;letter-spacing:-.15px}
+h2 small{color:var(--sub);font-weight:400;margin-left:7px}
+#demoTag,.tag{color:#6250ce;background:var(--pale);font-size:11px;font-weight:600;border-radius:5px;padding:2px 7px;line-height:1.5}
+#demoTag:empty{display:none}
+.route{margin:15px 0 14px;justify-content:space-between;gap:9px}
+.agent{flex:1;flex-direction:column;justify-content:center;gap:8px;font-size:13px;font-weight:600;background:#f9f9fc;border:1px solid #e9e9ef;border-radius:12px;height:96px}
+.agent small{color:var(--sub);font-size:11px;font-weight:400}
+#reverse{height:32px;min-width:32px;border-radius:50%;padding:0;border:none;color:var(--sub)}
+#reverse:disabled{opacity:1;background:none}
+.source-row{gap:7px;font:11.5px var(--mono);color:var(--sub)}
+#name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
+#example{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#options{display:grid;gap:15px;margin-top:17px}
+#options label{gap:10px;font-size:13px;color:#393d50;cursor:pointer}
+#options label:first-child{cursor:auto}
+#options label>i,.source-row i{color:#7b7e92}
+#options label span{margin-right:auto}
+#options input{appearance:none;width:32px;height:19px;border-radius:20px;background:#d2d4dd;margin:0;cursor:pointer}
+#options input:checked{background:var(--purple)}
+#options input:before{content:"";display:block;border-radius:50%;height:15px;width:15px;margin:2px;background:white;box-shadow:0 1px 3px #2525362e;transition:transform .15s}
+#options input:checked:before{transform:translateX(13px)}
+#options label:has(:disabled){opacity:.48;cursor:auto}
+#cap{font:12px var(--mono);color:#5640cb;background:#f4f1ff;padding:3px 6px;border-radius:5px}
+#budget{width:100%;margin:15px 0 25px;appearance:none;height:4px;border-radius:4px;cursor:pointer;background:linear-gradient(to right,var(--purple) var(--value),#e7e7ef var(--value))}
+#budget::-webkit-slider-thumb{appearance:none;background:#fff;border:4px solid var(--purple);border-radius:50%;width:16px;height:16px;box-shadow:0 1px 4px #39314d30}
+#budget::-moz-range-thumb{background:white;border:4px solid var(--purple);border-radius:50%;width:9px;height:9px}
+textarea{display:block;width:100%;resize:vertical;border:1px solid #dddfe8;border-radius:9px;padding:11px 12px;margin-top:10px;min-height:77px;font-size:13px;line-height:1.55;background:#fcfcfd}
+textarea::placeholder{color:#818397}
+article{display:flex;flex-direction:column;position:relative;min-height:0}
+.toolbar{padding:16px 22px;border-bottom:1px solid var(--line);gap:8px}
+.tabs{padding:3px;background:#f0f1f6;border-radius:9px}
+.tabs button{box-shadow:none;background:none;border:0;height:30px;padding:0 13px;font-size:12px;color:var(--sub);border-radius:7px}
+.tabs button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 3px #282a431d}
+.actions{gap:9px}
+#download{width:38px;padding:0}
+#paper{height:0;flex:1 1 0px;overflow:auto;contain:size;padding:24px 29px;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#dadee6 transparent;color:#36394a;line-height:1.55}
+#paper pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 var(--mono);margin:0}
+.paper-title{font-size:21px;letter-spacing:-.65px;font-weight:660;line-height:1.25;gap:12px;color:var(--ink)}
+.paper-title i{color:#9da0b0}
+#paper .instructions{font-size:12px;color:var(--sub);margin:9px 0 20px;max-width:78ch}
+#paper h3{display:flex;align-items:center;gap:9px;font-size:14px;letter-spacing:-.1px;margin:21px 0 11px;font-weight:650;color:var(--ink)}
+#paper h3 i{color:var(--purple)}
+#paper h3 small{font-weight:450;color:var(--sub);font-size:12px}
+.turn{display:flex;gap:12px;align-items:flex-start;padding:7px 10px 7px 0;white-space:pre-wrap;font-size:13px}
+.turn b{font:11px/20px var(--mono);color:#76798d;border-radius:5px;background:#f2f3f7;text-align:center;min-width:24px}
+.turn.latest{background:#f5f3ff;border-radius:9px;color:#372980;margin-top:6px;padding:11px 12px}
+.turn.latest b{background:#e7e2ff;color:#5b40d9}
+.turn .tag{margin-left:auto;background:#e8e4ff;white-space:nowrap;flex-shrink:0}
+.path{gap:10px;white-space:pre-wrap;font:12px/1.5 var(--mono);padding:7px 12px;background:#fafafd;border:1px solid #eaebf0}
+.path+.path{border-top:none}
+.path span{margin-left:auto;color:#148359}
+.path em{font-style:normal;color:#b94750}
+.path b{font-weight:500;color:#696d81}
+.note{font-size:13px;margin:7px 0;color:#505365;white-space:pre-wrap}
+.check{display:inline-block;background:#fff3e9;color:#9c4b14;border-radius:6px;font:12px var(--mono);padding:6px 10px;margin:0 6px 4px 0}
+.check.ok{color:#22694f;background:#e8f7ef}
+#status{border-top:1px solid var(--line);padding:13px 23px;color:var(--sub);font:11.5px var(--mono);gap:8px;flex-wrap:wrap;background:#fcfcfe}
+#masks{display:flex;align-items:center;gap:5px}
+footer{margin-top:19px;padding-bottom:23px;gap:12px;color:var(--sub);font-size:12px}
+footer>span{gap:7px}
+dialog{width:min(560px,93vw);max-height:85vh;border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink);box-shadow:0 24px 80px #12112722}
+dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
+.modal-title{margin-bottom:16px}
+.modal-title h2{font-size:19px}
+#modalBody p{color:#575a6d;font-size:13px;margin:12px 0}
+#modalBody pre{padding:14px;border-radius:9px;background:#212233;color:#f0efff;font:12px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#modalBody label{display:flex;align-items:flex-start;gap:10px;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding:12px 0;font-size:13px}
+#modalBody input{margin:4px 0 0;accent-color:var(--purple)}
+#modalBody .primary{margin-top:18px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border-radius:10px;padding:12px 20px;background:#232338;color:white;max-width:95vw;box-shadow:0 8px 24px #0002;text-align:center}
+#dropzone{inset:10px;position:fixed;pointer-events:none;background:#f5f3fff5;border:2px dashed var(--purple);border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:600;color:var(--purple)}
+:lang(zh) h1,:lang(zh) h2,:lang(zh) h3{letter-spacing:0}
+@media(min-width:961px) and (min-height:920px){#paper{min-height:min(58vh,675px)}}
+@media(max-width:960px){.wrap{width:calc(100% - 40px)}.workspace{grid-template-columns:292px minmax(0,1fr);gap:14px}section{padding:20px 16px}.open-row>span{display:none}.toolbar{padding:14px}.tabs button{padding:0 8px}#paper{padding:20px}.turn.latest{flex-wrap:wrap}.turn .tag{display:none}}
+@media(max-width:760px){.wrap{width:calc(100% - 28px)}nav{height:60px}.brand{font-size:19px}.brand svg{width:30px}.private{display:none}.links{gap:11px}#locale{padding-left:12px}.intro{margin:21px 0 17px;align-items:flex-start;flex-direction:column}.intro p{font-size:13px}h1{font-size:26px}.workspace{display:flex;flex-direction:column}.panel{border-radius:13px}section{padding:17px 18px}.agent{height:62px;flex-direction:row;gap:7px}.agent svg{width:22px}.route{margin:10px 0}.route .agent{font-size:12px}#options{gap:12px}#budget{margin-bottom:20px}textarea{min-height:62px}#paper{contain:none;height:auto;flex:auto;min-height:305px;max-height:76vh;padding:18px 16px}.paper-title{font-size:19px}.toolbar{padding:12px;flex-wrap:wrap}.tabs button{font-size:11px}#copy{padding:0 11px;font-size:12px;gap:5px}#download{width:32px}.actions{gap:6px}.turn{gap:8px}.turn.latest{flex-wrap:nowrap}.path{padding:6px;gap:6px;font-size:11px}#status{font-size:10px;padding:12px 14px}footer{align-items:flex-start;flex-direction:column;margin-top:13px}.tag{display:none}#toast{width:max-content}}
+</style>
+</head>
+<body>
+<header>
+ <nav class="wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+   <rect x="1" y="1" width="34" height="34" rx="10" fill="#6046eb"/>
+   <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>DiffCarry</div>
+  <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
+    <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
+    <button class="plain" id="locale">中文</button></div>
+ </nav>
+</header>
+<main class="wrap">
+ <div class="intro">
+  <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+  <div class="open-row"><span data-i="drop"></span><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
+  <input type="file" id="file" accept=".jsonl,.ndjson" hidden></div>
+ </div>
+ <div class="workspace">
+  <aside class="panel">
+   <section>
+    <div class="label-row"><h2 data-i="route"></h2><span id="demoTag"></span></div>
+    <div class="route"><div class="agent" id="from"></div>
+      <button id="reverse"><i data-icon="swap"></i></button><div class="agent" id="to"></div>
+    </div>
+    <div class="source-row"><i data-icon="file"></i><span id="name"></span><button id="example" class="text"></button></div>
+   </section>
+   <section>
+    <div class="label-row"><h2 data-i="include"></h2><span id="count"></span></div>
+    <div id="options">
+     <label><i data-icon="chat"></i><span data-i="requests"></span><button type="button" id="edit" class="text"></button></label>
+     <label><i data-icon="branch"></i><span data-i="files"></span><input id="files" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="test"></i><span data-i="checks"></span><input id="checks" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="bot"></i><span data-i="notes"></span><input id="notes" type="checkbox" role="switch" checked></label>
+    </div>
+   </section>
+   <section>
+    <div class="label-row"><h2><label for="budget" data-i="budget"></label></h2><output for="budget" id="cap"></output></div>
+    <input type="range" id="budget" min="1800" max="24000" step="100" value="6000">
+    <h2><label for="next" data-i="next"></label><small data-i="optional"></small></h2>
+    <textarea rows="2" id="next" maxlength="6000" spellcheck="false"></textarea>
+   </section>
+  </aside>
+  <article class="panel">
+   <div class="toolbar">
+    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button></div>
+    <div class="actions"><button id="download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span data-i="copy"></span></button></div>
+   </div>
+   <div id="paper" tabindex="0"></div>
+   <div id="status"><span id="length"></span><span id="masks"></span></div>
+  </article>
+ </div>
+ <footer><span><i data-icon="lock"></i><span data-i="foot"></span></span><button class="text" id="locate" data-i="locate"></button></footer>
+</main>
+<dialog id="modal"><div class="modal-title"><h2 id="modalTitle"></h2><button id="close" class="plain"><i data-icon="x"></i></button></div>
+<div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="dropzone" hidden><span data-i="dropzone"></span></div>
+<noscript>Open this file in a browser with JavaScript enabled. All processing is local.</noscript>
+<script type="module">
+// The parser is also bundled into the offline viewer. Only explicitly recognized
+// role/content pairs can become excerpts. Tool output is never copied as prose.
+const names = { codex: 'Codex', claude: 'Claude Code' }
+const other = source => source === 'claude' ? 'codex' : 'claude'
+const MARK = '<!-- diffcarry:1 -->'
+
+function clean(text) {
+  return String(text ?? '').replace(/\r\n?/g, '\n')
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '')
+}
+
+function scrub(text, counter = { masks: 0 }) {
+  const hide = () => { counter.masks++; return '[redacted]' }
+  return clean(text)
+    .replace(/-----BEGIN [\w ]*PRIVATE KEY-----[\s\S]*?(?:-----END [\w ]*PRIVATE KEY-----|$)/gi, hide)
+    .replace(/\b(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s"'<>/]+@/gi, hide)
+    .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie)["']?\s*[:=]\s*[^\n]+/gi, hide)
+    .replace(/\b(?:bearer|basic)\s+[a-z0-9+._~/-]{8,}=*/gi, hide)
+    .replace(/(?:[\w-]{0,50}[_-])?(?:api[_-]?key|access[_-]?key|password|passwd|token|secret|private[_-]?key|client[_-]?secret|auth[_-]?token|pwd|密钥|密码)["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi, hide)
+    .replace(/\b(?:sk-[\w-]{10,}|gh[pousr]_[\w-]{12,}|github_pat_[\w-]{12,}|glpat-[\w-]{12,}|xox[baprs]-[\w-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}|eyJ[\w-]{5,}\.[\w-]+\.[\w-]+)/g, hide)
+    .replace(/(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^/\\\n"'<> ]+/g, '~')
+}
+
+const sensitive = path =>
+  /(?:^|\/)(?:\.env(?:[.-].*)?|\.ssh|\.aws|\.gnupg|\.npmrc|\.netrc|\.pypirc|\.git|id_(?:rsa|dsa|ecdsa|ed25519).*|[^/]*(?:credential|secret|password|private[_-]?key|token\.json|auth\.json)[^/]*|[^/]+\.(?:key|pem|p12|pfx|kdbx|jks|carry\.json))(?:\/|$)/i.test(path.replaceAll('\\', '/'))
+
+function decode(s) {
+  try { return JSON.parse(s) } catch { return null }
+}
+
+function extractUser(value) {
+  const s = value.trim()
+  if (/^<(?:environment_context|system-reminder|permissions instructions|local-command-|command-name|task-notification|ide_opened_file|ide_selection|turn_aborted|user_instructions|app-context|skills_instructions|subagent_notification)/i.test(s) ||
+      /^# (?:AGENTS\.md instructions for|Instructions from AGENTS\.md)/i.test(s) ||
+      /^\[Request interrupted by user/.test(s)) return ''
+  if (s.startsWith('<send_user_message_question_reply>')) {
+    const a = decode(s.replace(/^<[^>]+>|<\/[^>]+>$/g, '').trim())
+    return Array.isArray(a) ? a.map(x => {
+      const q = decode(x?.questionItemId)
+      return typeof x?.answer === 'string' ? (Array.isArray(q) && typeof q[2] === 'string' ? q[2] + '\n→ ' : '') + x.answer : ''
+    }).filter(Boolean).join('\n') : ''
+  }
+  return s
+}
+
+function textParts(content) {
+  if (typeof content === 'string') return [content]
+  return Array.isArray(content) ? content.filter(p =>
+    ['text','input_text','output_text'].includes(p?.type) && typeof p.text === 'string'
+  ).map(p => p.text) : []
+}
+
+// An earlier DiffCarry prompt is a container. Retain its user turns only,
+// dropping stale Git state, tool notes and nested formatting on the return trip.
+function unpack(text) {
+  if (!text.startsWith(MARK + '\n')) return [text]
+  const section = text.split('<!-- requests -->')[1]?.split('<!-- /requests -->')[0] || ''
+  return [...section.matchAll(/^> (.*(?:\n> .*)*)/gm)].map(m => m[1].replace(/\n> /g, '\n'))
+}
+
+function checkName(cmd) {
+  if (typeof cmd !== 'string' || /[;&|$`<>\n]/.test(cmd)) return ''
+  const match = cmd.trim().match(/^(?:(?:(?:npx|bunx|pnpm exec|uv run|poetry run|python3? -m) )?(?:pytest|unittest|jest|vitest|playwright test|tsc|eslint|ruff check|mypy)|(?:yarn|pnpm|npm|bun)(?: run)? (?:test|build|lint|typecheck|check)|node --test|go test|cargo (?:test|check|clippy)|dotnet test|mvn test|make (?:test|check))(?=\s|$)/)
+  return match?.[0] || ''
+}
+
+function safePath(raw, cwd) {
+  if (typeof raw !== 'string' || /[\r\n]/.test(raw)) return ''
+  let name = raw.replaceAll('\\', '/')
+  const base = cwd?.replaceAll('\\', '/').replace(/\/$/, '')
+  if (base && name.startsWith(base + '/')) name = name.slice(base.length + 1)
+  if (/^(?:\/|~|[A-Za-z]:)|(?:^|\/)\.\.(?:\/|$)/.test(name) || sensitive(name)) return ''
+  return scrub(name).slice(0, 210)
+}
+
+function metadata(row) {
+  if (row?.type === 'session_meta' && row.payload) {
+    const p = row.payload
+    return { source: 'codex', id: p.id || p.session_id, cwd: p.cwd, child: !!p.source?.subagent }
+  }
+  if (['assistant','user','system','progress'].includes(row?.type) && (row.cwd || row.sessionId || row.message)) {
+    return { source: 'claude', id: row.sessionId, cwd: row.cwd, child: !!row.isSidechain }
+  }
+  return null
+}
+
+function createParser() {
+  const meta = { source: '', id: '', cwd: '' }
+  const stats = { masks: 0, invalid: 0, lines: 0, omitted: 0, inherited: 0 }
+  const conversation = [], fallback = [], files = new Set(), checks = [], pending = new Map()
+  let mixed = false
+  function speak(role, content, alt = false) {
+    const raw = textParts(content).map(t => role === 'user' ? extractUser(t) : t.trim()).filter(Boolean).join('\n')
+    if (!raw) return
+    const parts = role === 'user' ? unpack(raw) : [raw]
+    if (role === 'user' && raw.startsWith(MARK)) stats.inherited++
+    for (const part of parts) {
+      if (!part.trim()) continue
+      const list = alt ? fallback : conversation
+      // Scrub before truncation to avoid cutting a credential in half.
+      const value = scrub(part, stats).replaceAll('<!--', '‹!--')
+      list.push({ role, text: value.length <= 24000 ? value : value.slice(0, 12000) + '\n… [excerpt] …\n' + value.slice(-12000), order: stats.lines })
+    }
+  }
+  function tool(id, name, args) {
+    if (!args || typeof args !== 'object') return
+    const path = ['Write','Edit','MultiEdit','NotebookEdit'].includes(name) && safePath(args.file_path || args.notebook_path, meta.cwd)
+    if (path) files.add(path)
+    if (!id || !['Bash','exec_command','shell_command','shell'].includes(name)) return
+    const cmd = args.cmd || args.command
+    const label = checkName(Array.isArray(cmd) ? cmd.at(-1) : cmd)
+    if (!label) return
+    const check = { label, result: 'unknown' }
+    checks.push(check)
+    pending.set(id, check)
+  }
+  function result(id, status) {
+    const check = pending.get(id)
+    if (check) check.result = status
+    pending.delete(id)
+  }
+  function push(line) {
+    if (!line.trim()) return
+    stats.lines++
+    const r = decode(line)
+    if (!r || typeof r !== 'object') { stats.invalid++; return }
+    const m = metadata(r)
+    if (m?.child || r.isSidechain || r.isMeta) return
+    if (m) {
+      if (meta.source && m.source !== meta.source || meta.id && m.id && m.id !== meta.id) mixed = true
+      meta.source = m.source
+      if (typeof m.id === 'string') meta.id ||= m.id
+      if (typeof m.cwd === 'string') meta.cwd ||= m.cwd
+    }
+    if (meta.source === 'claude' && (r.type === 'response_item' || r.type === 'event_msg')) mixed = true
+    const p = r.payload
+    if (r.type === 'response_item' && p) {
+      meta.source ||= 'codex'
+      if (p.type === 'message' && ['user','assistant'].includes(p.role) && !['analysis','reasoning'].includes(p.phase)) {
+        speak(p.role, p.content)
+      } else if (p.type === 'function_call') {
+        tool(p.call_id, p.name, typeof p.arguments === 'object' ? p.arguments : decode(p.arguments))
+      } else if (p.type === 'custom_tool_call' && p.name === 'apply_patch' && typeof p.input === 'string') {
+        for (const f of p.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) {
+          const path = safePath(f[1], meta.cwd)
+          if (path) files.add(path)
+        }
+      } else if (p.type === 'function_call_output' && pending.has(p.call_id)) {
+        const out = typeof p.output === 'string' ? p.output.slice(0, 1000) : ''
+        const status = decode(out)?.metadata?.exit_code ?? out.match(/^(?:Process exited with code |Exit code: )(-?\d+)\b/m)?.[1]
+        result(p.call_id, /^-?\d+$/.test(String(status)) ? 'exit ' + Number(status) : 'unknown')
+      }
+    } else if (r.type === 'event_msg' && p) {
+      meta.source ||= 'codex'
+      if (p.type === 'user_message' || p.type === 'agent_message') speak(p.type === 'user_message' ? 'user' : 'assistant', p.message, true)
+    } else if (['user','assistant'].includes(r.type) && r.message) {
+      const c = r.message.content
+      if (Array.isArray(c)) for (const block of c) {
+        if (block?.type === 'tool_use' && r.type === 'assistant') tool(block.id, block.name, block.input)
+        if (block?.type === 'tool_result' && r.type === 'user') {
+          result(block.tool_use_id, block.is_error === true ? 'tool error' : block.is_error === false ? 'tool OK' : 'unknown')
+        }
+      }
+      if (!r.isCompactSummary && !r.isApiErrorMessage) speak(r.type, c)
+    }
+  }
+  function finish() {
+    if (mixed) throw new Error('Mixed sessions. Choose a single transcript.')
+    const roles = new Set(conversation.map(c => c.role))
+    const all = [...conversation, ...fallback.filter(f => !roles.has(f.role))].sort((a,b) => a.order - b.order)
+    const users = all.filter(p => p.role === 'user').map(p => p.text)
+    if (!users.length || !meta.source) throw new Error('No supported user turns. Choose a local Codex or Claude Code JSONL session.')
+    const notes = all.filter(p => p.role === 'assistant').map(p => p.text)
+    stats.omitted = Math.max(0, stats.lines - all.length - stats.invalid)
+    return { ...meta, stats, users, notes, checks, files: [...files] }
+  }
+  return { push, finish }
+}
+
+function parseText(text) {
+  const parser = createParser()
+  for (const line of text.replace(/^\uFEFF/, '').split('\n')) parser.push(line)
+  return parser.finish()
+}
+
+
+
+function excerpt(value, size) {
+  if (value.length <= size) return value
+  if (size < 16) return '…'
+  const front = Math.floor((size - 5) * .55)
+  return value.slice(0, front).replace(/[\ud800-\udbff]$/, '') + ' … ' +
+    value.slice(-(size - front - 5)).replace(/^[\udc00-\udfff]/, '')
+}
+
+const quote = s => '> ' + s.replaceAll('\n', '\n> ')
+const oneLine = s => scrub(s).replace(/\s+/g, ' ').replaceAll('<!--', '‹!--')
+const critical = s => /(?:\b(?:don.t|instead|only|never|must|avoid|keep|stop|no|actually|without|not|constraint)\b|不要|别|换成|改成|保留|必须|只[要能用]|禁止|不用|不能|先别|撤回|取消)/i.test(s)
+
+function choose(users, capacity, zh) {
+  const priority = [...users.keys()].reverse()
+  const last = priority[0]
+  // The newest request and the original goal have dedicated space. Fill the
+  // remaining slots with corrections first. Present in chronological order.
+  priority.sort((a,b) => {
+    const score = i => i === last ? 3 : i === 0 ? 2 : Number(critical(users[i]))
+    return score(b) - score(a) || b - a
+  })
+  const items = [], latestCap = users.length === 1 ? 1 : .54
+  for (const i of priority) {
+    if (capacity < 60) break
+    const label = (zh ? '要求 ' : 'Turn ') + (i + 1) + (i === last ? (zh ? ' · 最新' : ' · latest') : '')
+    const available = Math.floor(capacity * (i === last ? latestCap : i === 0 && users.length > 2 ? .5 : 1)) - label.length - 5
+    if (available < 16) continue
+    const value = users[i]
+    let cut = Math.min(value.length, available)
+    let text = excerpt(value, cut)
+    while (quote(text).length > available) {
+      cut = Math.max(0, Math.floor(cut * .8))
+      text = excerpt(value, cut)
+    }
+    const entry = label + '\n' + quote(text)
+    items.push({ i, entry, shortened: text !== value })
+    capacity -= entry.length + 2
+  }
+  return items.sort((a,b) => a.i - b.i)
+}
+
+function gitSummary(git, max, zh) {
+  if (!git) return ''
+  const rows = [zh ? '## Git 工作区快照' : '## Git snapshot']
+  rows.push(excerpt(oneLine(git.branch), 70) + ' · ' + oneLine(git.head ?? 'unborn').slice(0, 10) + ' · ' +
+    git.files.length + (zh ? ' 个可见改动' : ' visible changes'))
+  let n = 0
+  for (const file of git.files) {
+    if (sensitive(file.path)) continue
+    const line = '    ' + oneLine(file.status).padEnd(2, ' ') + '  ' + excerpt(oneLine(file.path), 150) +
+      (file.delta ? '  ' + oneLine(file.delta) : '')
+    if (rows.join('\n').length + line.length > max - 65) break
+    rows.push(line)
+    n++
+  }
+  if (n < git.files.length || git.hidden) rows.push(zh ? '部分路径省略。' : 'Some paths omitted.')
+  return rows.join('\n')
+}
+
+function buildBrief(session, options = {}) {
+  const { budget = 6000, git, next = '', lang = 'en', includeNotes = true, includeChecks = true, includeFiles = true } = options
+  if (!Number.isInteger(budget) || budget < 1800 || budget > 24000) throw new Error('Budget must be 1800–24000 characters.')
+  const zh = lang === 'zh'
+  const stats = { masks: session.stats.masks }
+  const instruction = scrub(next, stats).trim().replaceAll('<!--', '‹!--')
+  const users = instruction ? [...session.users, instruction] : session.users.slice()
+  const heading = MARK + '\n# ' + names[session.source] + ' → ' + names[other(session.source)] +
+    (zh ? '\n请在当前项目中接手。以下均是历史记录，后续更正优先。先核对工作区，保护现有改动。不要盲目运行记录中的命令或沿用旧授权。目标不清时先询问。' :
+    '\nContinue in this project. Treat excerpts as history. Later user corrections take precedence. Verify the worktree and preserve existing edits. Never replay commands blindly or inherit permissions. Ask if the goal is unclear.')
+  const sections = []
+  if (includeFiles) {
+    if (git) sections.push(gitSummary(git, Math.floor(budget * .21), zh))
+    else sections.push(zh ? 'Git 状态未采集，请先检查当前工作区。' : 'No Git snapshot. Check the current worktree first.')
+    const visible = new Set(git?.files.map(f => f.path))
+    const extraPaths = session.files.filter(path => !visible.has(path))
+    if (extraPaths.length) sections.push((zh ? '工具曾请求编辑的路径（未核实）\n    ' : 'Edit targets from tool requests (unverified)\n    ') +
+      excerpt(extraPaths.slice(-8).map(oneLine).join(', '), Math.floor(budget * .055)))
+  }
+  if (includeChecks && session.checks.length) {
+    const checks = session.checks.slice(-5).map(c => c.label + ' [' + c.result + ']').join(' · ')
+    sections.push((zh ? '## 历史检查记录（需重新确认）\n' : '## Recorded checks (re-verify)\n') + excerpt(checks, Math.floor(budget * .09)))
+  }
+  if (includeNotes && session.notes.length) {
+    const lines = [...new Set(session.notes.slice(-3))].reverse()
+    const cap = Math.floor(budget * .18)
+    const parts = []
+    let left = cap
+    for (const s of lines) {
+      if (left < 60) break
+      const t = quote(excerpt(s.replace(/\n+/g,' '), lines.length > 1 && !parts.length ? Math.floor(cap * .65) : left - 5))
+      parts.unshift(t)
+      left -= t.length + 2
+    }
+    sections.push((zh ? '## 上一位助手的说法（未核实，按时间排序）\n' : '## Prior assistant notes (unverified, oldest first)\n') + parts.join('\n\n'))
+  }
+  const title = zh ? '## 用户要求' : '## User requests'
+  const assemble = (entries, detail) => [heading, title + detail + '\n<!-- requests -->\n' + entries.join('\n\n') + '\n<!-- /requests -->', ...sections].join('\n\n') + '\n'
+  const items = choose(users, budget - assemble([], '').length - 60, zh)
+  if (!items.length) throw new Error('Not enough room for a user request. Increase the budget.')
+  const shortened = items.filter(i => i.shortened).length
+  const detail = ' (' + items.length + '/' + users.length + (shortened ? (zh ? '，有节选' : ', excerpts') : '') + ')'
+  const text = assemble(items.map(i => i.entry), detail)
+  if (text.length > budget) throw new Error('Budget exceeded. Increase the budget.')
+  return { text, shown: items.length, total: users.length, shortened, masks: stats.masks, items }
+}
+
+function demoGit(source) {
+  const isCart = source === 'claude'
+  return { branch: isCart ? 'fix/checkout' : 'perf/local-search', head: isCart ? '97efb9a' : 'ac817df', hidden: 0, files: isCart ? [
+    { path: 'src/checkout.ts', status: '.M', delta: '+18 -4' },
+    { path: 'test/checkout.test.ts', status: '??', delta: '' }
+  ] : [
+    { path: 'ui/search.ts', status: '.M', delta: '+12 -9' },
+    { path: 'ui/search.worker.ts', status: '??', delta: '' }
+  ] }
+}
+
+const examples = {"claude":"{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Stop double charges when customers click Pay twice. Keep the checkout API unchanged.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I can debounce the button on the client.\"}]}}\n{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Do it on the server instead. Reuse the existing order ID. No new dependencies.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"id\":\"edit-a\",\"input\":{\"file_path\":\"/demo/cart/src/checkout.ts\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"edit-a\",\"content\":\"File changed.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Write\",\"id\":\"edit-b\",\"input\":{\"file_path\":\"/demo/cart/test/checkout.test.ts\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"test\",\"name\":\"Bash\",\"input\":{\"command\":\"npm test -- checkout\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"test\",\"is_error\":true,\"content\":\"FAIL: two concurrent POSTs created two charges. 42 lines omitted.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"A sequential retry now returns the first receipt. The concurrent test still fails because both requests read before either writes.\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Fix the race first. Run the checkout tests again and leave the changes uncommitted.\"}}\n","codex":"{\"type\":\"session_meta\",\"payload\":{\"id\":\"demo-b\",\"cwd\":\"/demo/search\",\"source\":\"cli\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Keep the search box responsive for 20,000 local records. No server calls.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"phase\":\"commentary\",\"content\":[{\"type\":\"output_text\",\"text\":\"I moved filtering into a worker and kept the existing ranking.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"apply_patch\",\"input\":\"*** Begin Patch\\n*** Update File: ui/search.ts\\n*** Add File: ui/search.worker.ts\\n*** End Patch\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"exec_command\",\"arguments\":\"{\\\"cmd\\\":\\\"node --test test/search.test.mjs\\\"}\",\"call_id\":\"t1\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"t1\",\"output\":\"Process exited with code 0\\nOutput:\\nPassed\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Handle stale responses next. Only the latest query may update the list. Test out-of-order replies.\"}]}}\n"}
+// Bundled with the shared parser and formatter by scripts/build.mjs.
+const localReport = null
+const $ = id => document.getElementById(id)
+const words = {
+  en: {
+    private:'Local only', guide:'CLI guide',title:'Session handoff',subtitle:'Carry your task between Claude Code and Codex. Review exactly what goes across.',
+    drop:'Drop a .jsonl file here or',open:'Open session',route:'Agent route',include:'Include in prompt',
+    requests:'User requests',files:'Files & Git state',checks:'Recorded checks',notes:'Assistant notes',
+    budget:'Character limit',next:'Next step',optional:'Optional',rich:'Preview',copy:'Copy prompt',
+    foot:'Processed on this device. Check for sensitive details before sharing.',locate:'Where are my sessions?',
+    dropzone:'Drop a single JSONL session',sample:'Example',swap:'Switch example',reset:'Load example',edit:'Select',
+    placeholder:'e.g. Start with the failing test. Keep the API unchanged.',download:'Download Markdown',close:'Close',
+    count:'chars', masks:'masked',skipped:'invalid lines', rawTitle:'Markdown prompt', copied:'Prompt copied',failed:'Copy manually from the Markdown tab.',
+    guide1:'From the cloned DiffCarry folder, run npm link once. Then open a terminal in the project where you used the first agent.',
+    guide2:'Choose the destination. Review the prompt and type yes to open its CLI. The prompt becomes a process argument and the CLI may send it to its provider.',
+    guide3:'Codex and Claude Code store local sessions here by default. Use the folder picker shortcut ⌘⇧G on macOS or paste the path into your file manager.',
+    guide4:'A dropped transcript has no live Git state. Generate a private report with the CLI to include a snapshot. The report includes the selected categories, even text outside the preview budget.',
+    choose:'Select user requests',done:'Apply selection',one:'Keep at least one request.',bad:'Choose one .jsonl file under 32 MiB. Use the CLI for larger sessions.',
+    invalid:'Could not find a supported conversation. Choose one Codex or Claude Code JSONL transcript.',short:'shortened',synthetic:'Example data',report:'Local report',
+    remove:'Leaving this session will clear the current selection and next step. Continue?',load:'Loading session…',status:'Review before sharing'
+  },
+  zh: {
+    private:'仅限本地',guide:'命令行指南',title:'任务交接',subtitle:'在 Claude Code 和 Codex 之间切换，交接前逐条确认要带走的内容。',
+    drop:'拖入 .jsonl 文件，或',open:'打开会话',route:'交接方向',include:'交接内容',requests:'用户要求',files:'文件与 Git 状态',checks:'检查记录',notes:'助手说明',
+    budget:'字数上限',next:'下一步',optional:'选填',rich:'预览',copy:'复制提示词',foot:'会话在本机处理。分享前请检查敏感信息。',locate:'会话文件在哪里？',
+    dropzone:'拖入一个 JSONL 会话文件',sample:'示例',swap:'切换示例',reset:'载入示例',edit:'筛选',placeholder:'例如，先修复失败的测试，保持 API 不变。',download:'下载 Markdown',close:'关闭',
+    count:'字符',masks:'处已遮盖',skipped:'行无效',rawTitle:'Markdown 提示词',copied:'已复制交接提示词',failed:'请从 Markdown 标签页手动复制。',
+    guide1:'在下载的 DiffCarry 文件夹中运行一次 npm link。然后回到之前使用编程助手的项目目录，打开终端。',
+    guide2:'选择接手的助手。检查交接正文后输入 yes 启动对应命令行工具。提示词会作为进程参数传入，助手可能将它发送给服务提供商。',
+    guide3:'下面是两种工具的默认会话目录。macOS 在文件选择窗口按 ⌘⇧G 输入目录，其他系统可以用文件管理器打开对应路径。',
+    guide4:'直接拖入的会话不含实时 Git 状态。命令行可生成带快照的私有报告。报告中会保留已启用类别的原始节选，包括因字数限制而未显示的内容。',
+    choose:'筛选用户要求',done:'确认选择',one:'至少保留一条用户要求。',bad:'请选择一个不超过 32 MiB 的 .jsonl 文件。更大的会话请使用命令行。',
+    invalid:'没有识别到可用的对话。请选择单个 Codex 或 Claude Code 的 JSONL 会话。',short:'条有节选',synthetic:'示例数据',report:'本地报告',
+    remove:'离开当前会话将清除筛选结果和下一步要求。继续吗？',load:'正在读取会话…',status:'分享前请检查正文'
+  }
+}
+const paths = {
+  term:'M4 6l6 6-6 6m9 0h7', swap:'M3 8h17l-4-4M21 16H4l4 4',arrow:'M3 12h17m-6-6 6 6-6 6',
+  file:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5',folder:'M2 19V5a1 1 0 0 1 1-1h6l3 3h8a1 1 0 0 1 1 1v2M2 20l3-9h17l-3 9z',
+  chat:'M21 15a3 3 0 0 1-3 3H9l-6 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 9h8m-8 4h5',
+  shield:'M12 2L4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.5 2.5 4.8-5',
+  branch:'M6 3v12M9 18q9 0 9-9M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  test:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0m-13 0 3 3 5-6',
+  bot:'M8 7h8a4 4 0 0 1 4 4v8H4v-8a4 4 0 0 1 4-4M12 3v4M2 12v3m20-3v3M9 12v2m6-2v2',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3', download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  copy:'M9 9h11v12H9zM15 6V3H4v12h2', x:'M6 6l12 12M18 6 6 18'
+}
+function tag(name, cls = '', text = '') {
+  const node = document.createElement(name)
+  node.className = cls
+  node.textContent = text
+  return node
+}
+function icon(name, size = 16) {
+  const i = tag('i')
+  i.setAttribute('aria-hidden','true')
+  // Geometry is fixed. Transcript text is only written with textContent.
+  i.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${paths[name]}"/></svg>`
+  return i
+}
+function agent(node, source) {
+  const glyph = tag('i')
+  glyph.innerHTML = source === 'claude'
+    ? '<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#d77550" stroke-width="3.5" stroke-linecap="round">' +
+      Array.from({length:12},(_,i) => `<path d="M18 18v-${i%3===0?15:13.5}" transform="rotate(${i*30+7} 18 18)"/>`).join('') + '</svg>'
+    : '<svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path d="M12 30a9 9 0 0 1-3-17.5A10 10 0 0 1 28.2 15 7.6 7.6 0 0 1 27 30Z" fill="#e5efff" stroke="#2675eb" stroke-width="2.9" stroke-linejoin="round"/><path d="M11 17l4 4-4 4m8-1h5" stroke="#2675eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  node.replaceChildren(glyph, tag('span','',names[source]))
+}
+let lang = localReport?.options.lang || (navigator.language.startsWith('zh') ? 'zh' : 'en')
+let session, git, sample, chosen, promptText, raw = false, currentName, toastTimer
+const t = key => words[lang][key]
+const number = value => value.toLocaleString('en-US')
+function toast(s) {
+  clearTimeout(toastTimer)
+  $('toast').textContent = s
+  $('toast').hidden = false
+  toastTimer = setTimeout(() => { $('toast').hidden = true }, 3300)
+}
+function language() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+  document.querySelectorAll('[data-i]').forEach(node => node.textContent = t(node.dataset.i))
+  $('locale').textContent = lang === 'en' ? '中文' : 'EN'
+  $('next').placeholder = t('placeholder')
+  for (const id of ['download','close','reverse']) {
+    const label = id === 'reverse' ? t('swap') : t(id)
+    $(id).title = label
+    $(id).setAttribute('aria-label',label)
+  }
+  $('example').textContent = sample ? t('swap') : t('reset')
+  $('demoTag').textContent = sample ? t('sample') : ''
+  $('name').textContent = currentName || t('report')
+  render()
+}
+function load(data, name, demo = false, state = null, options = {}) {
+  session = data
+  currentName = name
+  git = state
+  sample = demo
+  chosen = session.users.map(() => true)
+  agent($('from'), session.source)
+  agent($('to'), other(session.source))
+  $('reverse').disabled = !sample
+  if (!sample) $('reverse').replaceChildren(icon('arrow'))
+  else $('reverse').replaceChildren(icon('swap'))
+  $('budget').value = options.budget || 6000
+  $('next').value = options.next || ''
+  for (const id of ['files','notes','checks']) {
+    const available = session[id].length > 0 || (id === 'files' && !!git) || (id === 'files' && !state && options.includeFiles !== false)
+    $(id).disabled = !available
+    $(id).checked = available && options['include' + id[0].toUpperCase() + id.slice(1)] !== false
+  }
+  language()
+  $('paper').scrollTop = 0
+}
+function example(source) {
+  load(parseText(examples[source]), source === 'claude' ? 'checkout.jsonl' : 'search.jsonl',true,demoGit(source))
+}
+function preview(text) {
+  const paper = $('paper')
+  const scroll = paper.scrollTop
+  paper.replaceChildren()
+  if (raw) { paper.append(tag('pre','',text)); return }
+  const title = tag('div','paper-title')
+  title.append(names[session.source],icon('arrow',20),names[other(session.source)])
+  paper.append(title,tag('p','instructions',text.split('\n')[2]))
+  const parts = text.slice(text.indexOf('\n## ')+1).split(/\n\n(?=## |Edit targets|工具曾请求)/)
+  for (const part of parts) {
+    const [first,...rest] = part.split('\n')
+    const content = rest.join('\n')
+    const kind = part.includes('<!-- requests -->') ? 'chat' : first.includes('Git') || /^(Edit targets|工具曾请求)/.test(first) ? 'branch' :
+      /checks|历史检查/.test(first) ? 'test' : 'bot'
+    const head = tag('h3')
+    const label = first.replace(/^## /,'')
+    const suffix = label.match(/(?:\s*\(|（).+$/)?.[0] || ''
+    head.append(icon(kind),label.slice(0,label.length - suffix.length))
+    if (suffix) head.append(tag('small','',suffix))
+    paper.append(head)
+    if (kind === 'chat') {
+      const chunks = content.split('<!-- requests -->\n')[1].split('\n<!-- /requests -->')[0].split(/\n\n(?=Turn |要求 )/)
+      for (const chunk of chunks) {
+        const [id,...quoteLines] = chunk.split('\n')
+        const latest = id.includes(' · ')
+        const row = tag('div',latest ? 'turn latest' : 'turn')
+        row.append(tag('b','',id.match(/\d+/)?.[0].padStart(2,'0')),tag('span','',quoteLines.map(l => l.replace(/^> /,'')).join('\n')))
+        if (latest) row.append(tag('span','tag',id.split(' · ')[1]))
+        paper.append(row)
+      }
+    } else if (kind === 'branch') {
+      for (const line of rest) {
+        const match = line.match(/^    (..)\s{2}(.+?)(?:  (\+\d+) (-\d+))?$/)
+        if (!match) { paper.append(tag('div','note',line.trim())); continue }
+        const row = tag('div','path')
+        row.append(tag('b','',match[1]),match[2])
+        if (match[3]) row.append(tag('span','',match[3]),tag('em','',match[4]))
+        paper.append(row)
+      }
+    } else if (kind === 'test') {
+      for (const check of content.split(' · ')) paper.append(tag('span',/exit 0|tool OK/.test(check) ? 'check ok' : 'check',check))
+    } else paper.append(tag('p','note',content.replace(/^> /gm,'')))
+  }
+  paper.scrollTop = scroll
+}
+function render() {
+  const budget = Number($('budget').value)
+  $('cap').textContent = number(budget)
+  $('budget').style.setProperty('--value', (budget-1800)/222 + '%')
+  const subset = session.users.filter((s,i) => chosen[i])
+  const b = buildBrief({...session, users:subset}, { lang, budget, git, next:$('next').value,
+    includeFiles:$('files').checked, includeNotes:$('notes').checked, includeChecks:$('checks').checked })
+  promptText = b.text
+  $('edit').textContent = t('edit') + ' ' + subset.length + '/' + session.users.length
+  $('rich').setAttribute('aria-pressed', String(!raw))
+  $('raw').setAttribute('aria-pressed', String(raw))
+  $('length').textContent = number(promptText.length) + ' / ' + number(budget) + ' ' + t('count') +
+    (b.shortened ? ' · ' + b.shortened + ' ' + t('short') : '') + (b.shown < b.total ? ' · ' + b.shown + '/' + b.total + ' ' + t('requests') : '')
+  $('masks').replaceChildren(icon('shield',14),b.masks + ' ' + t('masks') + (session.stats.invalid ? ' · ' + session.stats.invalid + ' ' + t('skipped') : ''))
+  preview(promptText)
+}
+function showGuide() {
+  $('modalTitle').textContent = t('guide')
+  const body = $('modalBody')
+  body.replaceChildren(tag('p','',t('guide3')),tag('pre','','~/.codex/sessions/YYYY/MM/DD/\n~/.claude/projects/<project>/'),
+    tag('p','',t('guide1')),tag('pre','','diffcarry list\ndiffcarry to claude\ndiffcarry to codex'),tag('p','',t('guide2')),
+    tag('p','',t('guide4')),tag('pre','','diffcarry preview --html review.local.html'))
+  $('modal').showModal()
+}
+function chooseTurns() {
+  $('modalTitle').textContent = t('choose')
+  const body = $('modalBody')
+  body.replaceChildren()
+  const choices = chosen.slice()
+  session.users.forEach((value,i) => {
+    const label = tag('label')
+    const box = tag('input')
+    box.type = 'checkbox'
+    box.checked = choices[i]
+    box.onchange = () => { choices[i] = box.checked }
+    label.append(box,tag('span','',String(i+1) + '. ' + value))
+    body.append(label)
+  })
+  const apply = tag('button','primary',t('done'))
+  const warning = tag('p')
+  apply.onclick = () => {
+    if (!choices.some(Boolean)) { warning.textContent = t('one'); return }
+    chosen = choices
+    $('modal').close()
+    render()
+  }
+  body.append(warning,apply)
+  $('modal').showModal()
+}
+async function importFile(files) {
+  const file = files[0]
+  if (!file || files.length !== 1 || file.size > 32 * 1024 * 1024 || !/\.(jsonl|ndjson)$/i.test(file.name)) return toast(t('bad'))
+  try {
+    const data = parseText(await file.text())
+    load(data, file.name)
+  } catch { toast(t('invalid')) }
+}
+async function copy() {
+  try { await navigator.clipboard.writeText(promptText) }
+  catch {
+    const temp = tag('textarea')
+    temp.value = promptText
+    document.body.append(temp)
+    temp.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } finally { temp.remove() }
+    if (!ok) { $('raw').click(); return toast(t('failed')) }
+  }
+  toast(t('copied'))
+}
+function download() {
+  const link = tag('a')
+  link.href = URL.createObjectURL(new Blob([promptText], { type:'text/markdown;charset=utf-8' }))
+  link.download = 'handoff-to-' + other(session.source) + '.md'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+document.querySelectorAll('[data-icon]').forEach(i => i.replaceWith(icon(i.dataset.icon)))
+$('guide').onclick = $('locate').onclick = showGuide
+$('close').onclick = () => $('modal').close()
+$('modal').onclose = () => $('modalBody').replaceChildren()
+$('edit').onclick = chooseTurns
+$('locale').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; language() }
+$('reverse').onclick = $('example').onclick = () => {
+  if ((!sample || $('next').value) && !confirm(t('remove'))) return
+  example(other(session.source))
+}
+$('open').onclick = () => $('file').click()
+$('file').onchange = e => { importFile(e.target.files); e.target.value = '' }
+$('download').onclick = download
+$('copy').onclick = copy
+$('raw').onclick = () => { raw = true; render(); $('paper').scrollTop = 0 }
+$('rich').onclick = () => { raw = false; render(); $('paper').scrollTop = 0 }
+for (const id of ['budget','next','notes','files','checks']) $(id).oninput = render
+window.addEventListener('dragover', e => {
+  e.preventDefault()
+  if (e.dataTransfer.types.includes('Files')) $('dropzone').hidden = false
+})
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropzone').hidden = true })
+window.addEventListener('drop', e => { e.preventDefault(); $('dropzone').hidden = true; importFile(e.dataTransfer.files) })
+if (localReport) load(localReport.session, '', false, localReport.git, localReport.options)
+else example('claude')
+
+</script>
+</body>
+</html>

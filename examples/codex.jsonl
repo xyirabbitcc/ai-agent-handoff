@@ -1,0 +1,7 @@
+{"type":"session_meta","payload":{"id":"demo-b","cwd":"/demo/search","source":"cli"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Keep the search box responsive for 20,000 local records. No server calls."}]}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","phase":"commentary","content":[{"type":"output_text","text":"I moved filtering into a worker and kept the existing ranking."}]}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Update File: ui/search.ts\n*** Add File: ui/search.worker.ts\n*** End Patch"}}
+{"type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"node --test test/search.test.mjs\"}","call_id":"t1"}}
+{"type":"response_item","payload":{"type":"function_call_output","call_id":"t1","output":"Process exited with code 0\nOutput:\nPassed"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Handle stale responses next. Only the latest query may update the list. Test out-of-order replies."}]}}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>DiffCarry — Claude Code ↔ Codex</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+ <nav class="wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+   <rect x="1" y="1" width="34" height="34" rx="10" fill="#6046eb"/>
+   <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>DiffCarry</div>
+  <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
+    <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
+    <button class="plain" id="locale">中文</button></div>
+ </nav>
+</header>
+<main class="wrap">
+ <div class="intro">
+  <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+  <div class="open-row"><span data-i="drop"></span><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
+  <input type="file" id="file" accept=".jsonl,.ndjson" hidden></div>
+ </div>
+ <div class="workspace">
+  <aside class="panel">
+   <section>
+    <div class="label-row"><h2 data-i="route"></h2><span id="demoTag"></span></div>
+    <div class="route"><div class="agent" id="from"></div>
+      <button id="reverse"><i data-icon="swap"></i></button><div class="agent" id="to"></div>
+    </div>
+    <div class="source-row"><i data-icon="file"></i><span id="name"></span><button id="example" class="text"></button></div>
+   </section>
+   <section>
+    <div class="label-row"><h2 data-i="include"></h2><span id="count"></span></div>
+    <div id="options">
+     <label><i data-icon="chat"></i><span data-i="requests"></span><button type="button" id="edit" class="text"></button></label>
+     <label><i data-icon="branch"></i><span data-i="files"></span><input id="files" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="test"></i><span data-i="checks"></span><input id="checks" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="bot"></i><span data-i="notes"></span><input id="notes" type="checkbox" role="switch" checked></label>
+    </div>
+   </section>
+   <section>
+    <div class="label-row"><h2><label for="budget" data-i="budget"></label></h2><output for="budget" id="cap"></output></div>
+    <input type="range" id="budget" min="1800" max="24000" step="100" value="6000">
+    <h2><label for="next" data-i="next"></label><small data-i="optional"></small></h2>
+    <textarea rows="2" id="next" maxlength="6000" spellcheck="false"></textarea>
+   </section>
+  </aside>
+  <article class="panel">
+   <div class="toolbar">
+    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button></div>
+    <div class="actions"><button id="download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span data-i="copy"></span></button></div>
+   </div>
+   <div id="paper" tabindex="0"></div>
+   <div id="status"><span id="length"></span><span id="masks"></span></div>
+  </article>
+ </div>
+ <footer><span><i data-icon="lock"></i><span data-i="foot"></span></span><button class="text" id="locate" data-i="locate"></button></footer>
+</main>
+<dialog id="modal"><div class="modal-title"><h2 id="modalTitle"></h2><button id="close" class="plain"><i data-icon="x"></i></button></div>
+<div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="dropzone" hidden><span data-i="dropzone"></span></div>
+<noscript>Open this file in a browser with JavaScript enabled. All processing is local.</noscript>
+<script type="module">
+/*JS*/
+</script>
+</body>
+</html>
