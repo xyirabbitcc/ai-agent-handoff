@@ -3,7 +3,7 @@ const localReport = null
 const $ = id => document.getElementById(id)
 const words = {
   en: {
-    private:'Local only', guide:'CLI guide',title:'Session handoff',subtitle:'Carry your task between Claude Code and Codex. Review exactly what goes across.',
+    private:'Local only', guide:'CLI guide',product:'Task Handoff',title:'Review your handoff',subtitle:'Choose which requests, file changes and checks the next coding agent will see.',
     drop:'Drop a .jsonl file here or',open:'Open session',route:'Agent route',include:'Include in prompt',
     requests:'User requests',files:'Files & Git state',checks:'Recorded checks',notes:'Assistant notes',
     budget:'Character limit',next:'Next step',optional:'Optional',rich:'Preview',copy:'Copy prompt',
@@ -11,7 +11,7 @@ const words = {
     dropzone:'Drop a single JSONL session',sample:'Example',swap:'Switch example',reset:'Load example',edit:'Select',
     placeholder:'e.g. Start with the failing test. Keep the API unchanged.',download:'Download Markdown',close:'Close',
     count:'chars', masks:'masked',skipped:'invalid lines', rawTitle:'Markdown prompt', copied:'Prompt copied',failed:'Copy manually from the Markdown tab.',
-    guide1:'From the cloned DiffCarry folder, run npm link once. Then open a terminal in the project where you used the first agent.',
+    guide1:'From the cloned claude-codex-task-handoff folder, run npm link once. Then open a terminal in the project where you used the first agent.',
     guide2:'Choose the destination. Review the prompt and type yes to open its CLI. The prompt becomes a process argument and the CLI may send it to its provider.',
     guide3:'Codex and Claude Code store local sessions here by default. Use the folder picker shortcut ⌘⇧G on macOS or paste the path into your file manager.',
     guide4:'A dropped transcript has no live Git state. Generate a private report with the CLI to include a snapshot. The report includes the selected categories, even text outside the preview budget.',
@@ -20,12 +20,12 @@ const words = {
     remove:'Leaving this session will clear the current selection and next step. Continue?',load:'Loading session…',status:'Review before sharing'
   },
   zh: {
-    private:'仅限本地',guide:'命令行指南',title:'任务交接',subtitle:'在 Claude Code 和 Codex 之间切换，交接前逐条确认要带走的内容。',
+    private:'仅限本地',guide:'命令行指南',product:'任务交接',title:'确认交接内容',subtitle:'选出要交给下一个编程助手的需求、文件改动和检查记录。',
     drop:'拖入 .jsonl 文件，或',open:'打开会话',route:'交接方向',include:'交接内容',requests:'用户要求',files:'文件与 Git 状态',checks:'检查记录',notes:'助手说明',
     budget:'字数上限',next:'下一步',optional:'选填',rich:'预览',copy:'复制提示词',foot:'会话在本机处理。分享前请检查敏感信息。',locate:'会话文件在哪里？',
     dropzone:'拖入一个 JSONL 会话文件',sample:'示例',swap:'切换示例',reset:'载入示例',edit:'筛选',placeholder:'例如，先修复失败的测试，保持 API 不变。',download:'下载 Markdown',close:'关闭',
     count:'字符',masks:'处已遮盖',skipped:'行无效',rawTitle:'Markdown 提示词',copied:'已复制交接提示词',failed:'请从 Markdown 标签页手动复制。',
-    guide1:'在下载的 DiffCarry 文件夹中运行一次 npm link。然后回到之前使用编程助手的项目目录，打开终端。',
+    guide1:'在下载的 claude-codex-task-handoff 文件夹中运行一次 npm link。然后回到之前使用编程助手的项目目录，打开终端。',
     guide2:'选择接手的助手。检查交接正文后输入 yes 启动对应命令行工具。提示词会作为进程参数传入，助手可能将它发送给服务提供商。',
     guide3:'下面是两种工具的默认会话目录。macOS 在文件选择窗口按 ⌘⇧G 输入目录，其他系统可以用文件管理器打开对应路径。',
     guide4:'直接拖入的会话不含实时 Git 状态。命令行可生成带快照的私有报告。报告中会保留已启用类别的原始节选，包括因字数限制而未显示的内容。',
@@ -78,9 +78,12 @@ function toast(s) {
 }
 function language() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+  document.title = 'Claude Code ↔ Codex ' + t('product')
   document.querySelectorAll('[data-i]').forEach(node => node.textContent = t(node.dataset.i))
   $('locale').textContent = lang === 'en' ? '中文' : 'EN'
   $('next').placeholder = t('placeholder')
+  $('guide').setAttribute('aria-label', t('guide'))
+  $('guide').title = t('guide')
   for (const id of ['download','close','reverse']) {
     const label = id === 'reverse' ? t('swap') : t(id)
     $(id).title = label

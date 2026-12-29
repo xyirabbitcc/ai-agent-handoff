@@ -1,7 +1,9 @@
 {
-  "name": "diffcarry",
+  "name": "claude-codex-task-handoff",
+  "repository": "github:xyirabbitcc/claude-codex-task-handoff",
+  "homepage": "https://xyirabbitcc.github.io/claude-codex-task-handoff/",
   "version": "0.1.0",
-  "description": "Switch between Claude Code and Codex with a reviewable, Git-aware handoff.",
+  "description": "Hand off a task between Claude Code and Codex with user requests, Git changes and test results.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=20" },

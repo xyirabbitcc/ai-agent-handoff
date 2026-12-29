@@ -1,32 +1,34 @@
-# DiffCarry
+# Claude Code ↔ Codex Task Handoff
 
 **Switch between Claude Code and Codex without explaining the task again.**
 
-[Try the interactive demo](https://xyirabbitcc.github.io/diffcarry/) · [中文说明](README.zh-CN.md) · [Download the offline viewer](https://github.com/xyirabbitcc/diffcarry/raw/refs/heads/main/docs/index.html) · [MIT](LICENSE)
+[Try the interactive demo](https://xyirabbitcc.github.io/claude-codex-task-handoff/) · [中文说明](README.zh-CN.md) · [Download the offline viewer](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT](LICENSE)
 
 Claude Code hit a limit halfway through a fix. The last test failed. You also changed the requirements three messages ago. Run the following command **inside that project** to review what Codex will receive.
 
 ```sh
-npx github:xyirabbitcc/diffcarry to codex
+npx github:xyirabbitcc/claude-codex-task-handoff to codex
 ```
 
-Going the other way? Use `to claude`. DiffCarry selects a local session, quotes your requests, adds the current Git state and asks before opening the other CLI. It needs no model or API key to prepare the handoff.
+To hand a Codex task back to Claude Code, use `to claude`. The tool picks a local session, quotes your requests and adds the current Git state. You review the prompt before the other CLI opens. Preparing it requires no API key.
 
-[![Offline viewer with an example checkout bug, a later correction, two changed files and a failing check](assets/preview.png)](https://xyirabbitcc.github.io/diffcarry/)
+[![Offline viewer with an example checkout bug, a later correction, two changed files and a failing check](assets/preview.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/)
 
 ## Try it with no setup
 
-Open the [viewer](https://xyirabbitcc.github.io/diffcarry/) and click **Switch example** to try both directions. Drop a local `.jsonl` file, deselect unrelated turns, add a next step and copy the Markdown into a fresh chat. All parsing runs in the browser. You can also save [docs/index.html](docs/index.html) and open it offline.
+Open the [viewer](https://xyirabbitcc.github.io/claude-codex-task-handoff/) and click **Switch example** to try both directions. Drop a local `.jsonl` file, deselect unrelated turns, add a next step and copy the Markdown into a fresh chat. All parsing runs in the browser. You can also save [docs/index.html](docs/index.html) and open it offline.
 
 The browser only sees files you choose. The CLI can additionally inspect the current worktree. Both use the same parser and prompt builder.
 
 ## Use the CLI
 
+The terminal command is still `diffcarry`. Existing scripts, saved checkpoints and prompts from earlier versions keep working.
+
 Requires Node.js 20 or newer. Git enables worktree checks. Launching an agent requires its executable on PATH and a working login. You can always use `--copy` or `--print` instead.
 
 ```sh
-git clone https://github.com/xyirabbitcc/diffcarry.git
-cd diffcarry
+git clone https://github.com/xyirabbitcc/claude-codex-task-handoff.git
+cd claude-codex-task-handoff
 node bin/diffcarry.mjs demo
 npm link
 ```
@@ -75,9 +77,9 @@ Create a new handoff from the latest worktree.
 - The original goal, recent user corrections and optional next step, in chronological order. Long inputs are excerpted. The count tells you how many turns fit.
 - Branch, HEAD, visible changed paths, status and available line counts. `.M` means a working-tree edit, `M.` a staged edit and `??` an untracked path.
 - Recognized check names and their logged statuses. A successful tool call alone cannot prove that a test passed. Assistant notes are labeled unverified.
-- On a return trip, a recognized DiffCarry prompt is unpacked into its user requests. Old snapshots and nested assistant notes are dropped.
+- On a return trip, a recognized handoff prompt is unpacked into its user requests. Old snapshots and nested assistant notes are dropped.
 
-DiffCarry starts a **new** conversation. It leaves both tools' session stores untouched. It does not copy code between machines, migrate native thread IDs or run commands found in a transcript.
+The receiving CLI starts a **new** conversation. It leaves both tools' session stores untouched. It does not copy code between machines, migrate native thread IDs or run commands found in a transcript.
 
 ## Privacy and limits
 

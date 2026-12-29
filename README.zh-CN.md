@@ -1,22 +1,22 @@
-# DiffCarry
+# Claude Code ↔ Codex 任务交接
 
-**Claude Code 和 Codex 之间换助手，接着上次的任务做。**
+**换个编程助手，接着上次的任务做，不用重新讲需求。**
 
-[在线试用](https://xyirabbitcc.github.io/diffcarry/) · [English](README.md) · [下载离线页面](https://github.com/xyirabbitcc/diffcarry/raw/refs/heads/main/docs/index.html) · [MIT 协议](LICENSE)
+[在线试用](https://xyirabbitcc.github.io/claude-codex-task-handoff/) · [English](README.md) · [下载离线页面](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT 协议](LICENSE)
 
 比如，你让 Claude Code 排查重复扣款，中途把要求改成“只改服务端，别动接口”。测试还没通过，额度却用完了。在原项目里运行下面的命令，就能先看到 Codex 将收到的要求、文件变化和检查记录。
 
 ```sh
-npx github:xyirabbitcc/diffcarry to codex --lang zh
+npx github:xyirabbitcc/claude-codex-task-handoff to codex --lang zh
 ```
 
 从 Codex 交给 Claude Code，换成 `to claude`。生成交接材料时不调用模型，也不需要 API Key。
 
-[![DiffCarry 展示需求更正、Git 文件状态和失败的测试记录](assets/preview-zh.png)](https://xyirabbitcc.github.io/diffcarry/)
+[![任务交接页展示需求更正、Git 文件状态和失败的测试记录](assets/preview-zh.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/)
 
 ## 不想装工具时
 
-打开[交接页面](https://xyirabbitcc.github.io/diffcarry/)，点击「切换示例」体验两个方向。也可以把 [docs/index.html](docs/index.html) 保存到电脑，断网后双击打开。
+打开[交接页面](https://xyirabbitcc.github.io/claude-codex-task-handoff/)，点击「切换示例」体验两个方向。也可以把 [docs/index.html](docs/index.html) 保存到电脑，断网后双击打开。
 
 1. 拖入一个会话文件。Codex 通常在 `~/.codex/sessions/年/月/日/`，Claude Code 通常在 `~/.claude/projects/项目目录/`。macOS 选择文件时按 `⌘⇧G` 可以输入路径。
 2. 点击「筛选」，移除不相关的用户消息。按需保留文件路径、检查记录和助手说明，补上下一步。
@@ -26,11 +26,13 @@ npx github:xyirabbitcc/diffcarry to codex --lang zh
 
 ## 用命令行交接
 
+终端命令仍然是 `diffcarry`。已有脚本、保存的交接记录和旧版提示词都能继续使用。
+
 准备 Node.js 20 或更高版本。工作区检查需要 Git，直接启动助手需要安装并登录对应 CLI。
 
 ```sh
-git clone https://github.com/xyirabbitcc/diffcarry.git
-cd diffcarry
+git clone https://github.com/xyirabbitcc/claude-codex-task-handoff.git
+cd claude-codex-task-handoff
 node bin/diffcarry.mjs demo --lang zh
 npm link
 ```

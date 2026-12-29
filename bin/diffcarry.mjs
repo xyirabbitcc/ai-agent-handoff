@@ -9,7 +9,7 @@ import { discover, readSession, select } from '../src/discover.mjs'
 import { sameProject, snapshot, compare } from '../src/worktree.mjs'
 import { demoGit } from '../src/demo.mjs'
 
-const usage = `DiffCarry · switch between Claude Code and Codex
+const usage = `Claude Code ↔ Codex Task Handoff  ·  diffcarry
 
   diffcarry demo [--from codex|claude]          Try a synthetic session
   diffcarry list                               Sessions in this project
@@ -96,7 +96,7 @@ function loadPack(path) {
   const p = JSON.parse(readFileSync(path, 'utf8'))
   if (p?.format !== 'diffcarry/1' || !['claude','codex'].includes(p.target) ||
       typeof p.text !== 'string' || !p.text.startsWith(MARK + '\n') || p.text.length > 24000 ||
-      p.text !== clean(p.text) || !Array.isArray(p.git?.files)) throw new Error('Invalid DiffCarry checkpoint.')
+      p.text !== clean(p.text) || !Array.isArray(p.git?.files)) throw new Error('Invalid handoff checkpoint.')
   return p
 }
 

@@ -1,4 +1,4 @@
-# Contributing to DiffCarry
+# Contributing to Claude Code ↔ Codex Task Handoff
 
 A small synthetic transcript is the most useful report. Include the source CLI version, the expected user turns and the fields that were missing or should have been excluded. Remove real credentials, names, paths and proprietary text. Never upload an actual session, a private HTML report or a checkpoint.
 
