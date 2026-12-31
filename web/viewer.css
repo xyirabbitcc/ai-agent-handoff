@@ -123,3 +123,27 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
 @media(max-width:760px){.repo{padding:5px 7px;gap:4px}.repo [data-i]{display:none}.repo .compact{display:inline}.resources{gap:12px}}
 @media(max-width:390px){.links .repo{border:0;padding:0}.links{gap:6px}#locale{padding-left:6px}.brand>span{font-size:14px}}
 @media(max-width:350px){.links #guide{display:none}.brand>span{font-size:13px}}
+
+.open-row{gap:10px;color:var(--ink)}
+#paste{height:42px}
+.agent{position:relative;min-width:0;transition:border-color .15s,background .15s}
+.agent:has(select:enabled):is(:hover,:focus-within){border-color:#b8afff;background:#f5f3ff}
+.agent select{appearance:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.agent select:disabled{cursor:default}
+.agent span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.agent:has(select:enabled) span:after{content:"";display:block;width:5px;height:5px;border:solid #747890;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.agent .symbol{display:grid;place-items:center;border-radius:10px;background:var(--surface);color:var(--tone);height:34px;width:34px;font:bold 18px var(--mono)}
+.turn>span:first-of-type{min-width:0;flex:1}
+.origin{font-size:10.5px;color:#6e7186;display:block;margin-top:3px;line-height:1.4}
+.turn.latest .origin{color:#674fd0}
+.turn.latest{flex-wrap:nowrap}
+#modalBody .inputBox{min-height:190px;font:13px/1.55 var(--mono);max-height:50vh}
+#modalBody .reorder{display:flex;gap:8px;align-items:center;margin:8px 0}
+#modalBody .reorder span{flex:1;overflow-wrap:anywhere;font-size:13px}
+#modalBody .reorder button{height:30px;padding:0 10px}
+#modalBody .warning{color:#a33c18}
+@media(min-width:961px){.workspace{grid-template-columns:350px minmax(0,1fr)}.route{gap:6px}.intro{margin:27px auto 23px}.intro p{max-width:66ch}.open-row{flex-shrink:0}#paper{padding:22px 26px}.turn{padding-top:6px;padding-bottom:6px}#paper h3{margin:17px 0 8px}}
+@media(min-width:761px) and (max-width:960px){.agent span{font-size:11px}.tabs button{padding:0 6px}.toolbar{flex-wrap:wrap}}
+@media(max-width:760px){.agent .symbol{width:23px;height:23px;font-size:13px;border-radius:6px}.open-row{width:100%}.open-row button{flex:1}#copy{min-width:38px}.agent{gap:5px}#paper h3{flex-wrap:wrap}.toolbar{gap:6px}.tabs button{padding:0 7px}}
+@media(max-width:439px){#copy span{display:none}#copy{padding:0}.agent{height:78px;flex-direction:column;gap:4px}.agent svg{height:24px}.route{gap:3px}.agent span{font-size:11px}}
+@media(max-width:350px){.tabs button{padding:0 4px}.actions{gap:3px}.toolbar{padding:9px}#copy{min-width:32px}}

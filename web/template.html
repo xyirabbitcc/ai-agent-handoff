@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Claude Code ↔ Codex Task Handoff</title>
-<meta name="description" content="Switch between Claude Code and Codex without repeating your instructions. Review the task, Git changes and checks locally.">
+<title>DiffCarry · AI Task Handoff</title>
+<meta name="description" content="Carry a task across Claude Code, Codex, Gemini CLI, Copilot, OpenCode and other AI tools. Merge conversations locally.">
 <link rel="canonical" href="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Claude Code ↔ Codex Task Handoff">
+<meta property="og:title" content="DiffCarry · AI Task Handoff">
 <meta property="og:description" content="Switch coding agents mid-task. See the latest correction, changed files and failing check in a working example.">
 <meta property="og:url" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
 <meta property="og:image" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/share.png">
@@ -25,7 +25,7 @@
   <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
    <rect x="1" y="1" width="34" height="34" rx="10" fill="#6046eb"/>
    <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
-  </svg><span>Claude Code ↔ Codex <span class="product" data-i="product">Task Handoff</span></span></div>
+  </svg><span>DiffCarry <span class="product" data-i="product">AI Task Handoff</span></span></div>
   <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
     <a href="https://github.com/xyirabbitcc/claude-codex-task-handoff" class="repo" target="_blank" rel="noopener noreferrer" id="repo"><i data-icon="star"></i><span data-i="star"></span><span class="compact">GitHub</span></a>
     <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
@@ -35,8 +35,8 @@
 <main class="wrap">
  <div class="intro">
   <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
-  <div class="open-row"><span data-i="drop"></span><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
-  <input type="file" id="file" accept=".jsonl,.ndjson" hidden></div>
+  <div class="open-row"><button id="paste"><i data-icon="chat"></i><span data-i="paste"></span></button><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
+  <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,.md" multiple hidden></div>
  </div>
  <div class="workspace">
   <aside class="panel">
@@ -58,14 +58,14 @@
    </section>
    <section>
     <div class="label-row"><h2><label for="budget" data-i="budget"></label></h2><output for="budget" id="cap"></output></div>
-    <input type="range" id="budget" min="1800" max="24000" step="100" value="6000">
+    <input type="range" id="budget" min="1800" max="24000" step="1" value="6000">
     <h2><label for="next" data-i="next"></label><small data-i="optional"></small></h2>
     <textarea rows="2" id="next" maxlength="6000" spellcheck="false"></textarea>
    </section>
   </aside>
   <article class="panel">
    <div class="toolbar">
-    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button></div>
+    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button><button id="json">JSON</button></div>
     <div class="actions"><button id="download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span data-i="copy"></span></button></div>
    </div>
    <div id="paper" tabindex="0"></div>

@@ -1,0 +1,3 @@
+User: Fix the cancellation race first. Add a regression test and leave the changes uncommitted.
+Assistant: The timer now checks the abort signal before each attempt.
+User: Also test cancelling while offline. Keep the retry limit at three.

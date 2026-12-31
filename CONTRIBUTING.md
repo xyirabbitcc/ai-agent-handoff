@@ -1,7 +1,10 @@
-# Contributing to Claude Code ↔ Codex Task Handoff
+# Contributing to DiffCarry
 
 A small synthetic transcript is the most useful report. Include the source CLI version, the expected user turns and the fields that were missing or should have been excluded. Remove real credentials, names, paths and proprietary text. Never upload an actual session, a private HTML report or a checkpoint.
 
+- Describe input and delivery independently in `src/agents.mjs`. A paste destination needs no native importer. Document the exact scope and limits in `FORMATS.md`.
+- Keep provider readers in `src/adapters.mjs` or the existing Claude Code and Codex paths in `src/session.mjs`. Use the shared collector. Add a small fixture in `examples/`, register it and update the packet schema and route tests.
+- Preserve chronology, user corrections and source positions when changing `src/relay.mjs`. Do not carry stale tool state between sessions.
 - The shared parser lives in `src/session.mjs`. Only add explicit message shapes, and include a negative test showing that tool results and hidden reasoning stay out.
 - The Markdown builder in `src/brief.mjs` owns the character budget and round-trip markers. Keep the newest request readable.
 - `src/worktree.mjs` and `src/discover.mjs` handle Git and local file access. The browser should remain standalone.

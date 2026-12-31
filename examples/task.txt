@@ -1,0 +1,3 @@
+Add a keyboard shortcut for search in the desktop app.
+
+Keep focus in the dialog until Escape. Restore the previous focus on close. Include a keyboard-only test.

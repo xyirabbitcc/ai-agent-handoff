@@ -1,7 +1,8 @@
 // The parser is also bundled into the offline viewer. Only explicitly recognized
 // role/content pairs can become excerpts. Tool output is never copied as prose.
-export const names = { codex: 'Codex', claude: 'Claude Code' }
-export const other = source => source === 'claude' ? 'codex' : 'claude'
+import { names, other } from './agents.mjs'
+import { createAdapter, readDocument, parseTranscript, isTranscript } from './adapters.mjs'
+export { names, other }
 export const MARK = '<!-- diffcarry:1 -->'
 
 export function clean(text) {
@@ -47,7 +48,8 @@ function extractUser(value) {
 function textParts(content) {
   if (typeof content === 'string') return [content]
   return Array.isArray(content) ? content.filter(p =>
-    ['text','input_text','output_text'].includes(p?.type) && typeof p.text === 'string'
+    !p?.synthetic && !p?.hidden && !p?.ignored && !p?.thought && !p?.thoughtSignature &&
+    ![p?.phase,p?.channel].some(c => ['analysis','reasoning'].includes(c)) && ['text','input_text','output_text'].includes(p?.type) && typeof p.text === 'string'
   ).map(p => p.text) : []
 }
 
@@ -79,18 +81,33 @@ export function metadata(row) {
     const p = row.payload
     return { source: 'codex', id: p.id || p.session_id, cwd: p.cwd, child: !!p.source?.subagent }
   }
+  if (row?.type === 'session.start' && row.data) {
+    return { source: 'copilot', id: row.data.sessionId, cwd: row.data.context?.cwd, child: !!row.agentId }
+  }
+  if (row?.sessionId && typeof row.projectHash === 'string') {
+    return { source: 'gemini', id: row.sessionId, projectHash: row.projectHash, child: row.kind === 'subagent' }
+  }
   if (['assistant','user','system','progress'].includes(row?.type) && (row.cwd || row.sessionId || row.message)) {
     return { source: 'claude', id: row.sessionId, cwd: row.cwd, child: !!row.isSidechain }
   }
   return null
 }
 
-export function createParser() {
+export function createParser(options = {}) {
   const meta = { source: '', id: '', cwd: '' }
   const stats = { masks: 0, invalid: 0, lines: 0, omitted: 0, inherited: 0 }
   const conversation = [], fallback = [], files = new Set(), checks = [], pending = new Map()
-  let mixed = false
-  function speak(role, content, alt = false) {
+  function identify(source, id = '', cwd = '', projectHash = '') {
+    if (meta.source && meta.source !== source || meta.id && id && meta.id !== id ||
+        meta.projectHash && projectHash && meta.projectHash !== projectHash) {
+      throw new Error('Mixed sessions. Choose a single transcript per file.')
+    }
+    meta.source ||= source
+    if (typeof id === 'string') meta.id ||= id
+    if (typeof cwd === 'string') meta.cwd ||= cwd
+    if (typeof projectHash === 'string' && projectHash) meta.projectHash ||= projectHash
+  }
+  function speak(role, content, alt = false, ref = {}) {
     const raw = textParts(content).map(t => role === 'user' ? extractUser(t) : t.trim()).filter(Boolean).join('\n')
     if (!raw) return
     const parts = role === 'user' ? unpack(raw) : [raw]
@@ -99,15 +116,20 @@ export function createParser() {
       if (!part.trim()) continue
       const list = alt ? fallback : conversation
       // Scrub before truncation to avoid cutting a credential in half.
-      const value = scrub(part, stats).replaceAll('<!--', '‹!--')
-      list.push({ role, text: value.length <= 24000 ? value : value.slice(0, 12000) + '\n… [excerpt] …\n' + value.slice(-12000), order: stats.lines })
+      const value = scrub(part, stats).replaceAll('<!--', '‹!--').trim()
+      if (!value) continue
+      list.push({ role, origin: {
+        source: ref.source || meta.source, record: ref.record || stats.lines, inherited: !!ref.inherited || parts[0] !== raw,
+        truncated: !!ref.truncated || value.length > 24000
+      }, text: value.length <= 24000 ? value : value.slice(0, 12000) + '\n… [excerpt] …\n' + value.slice(-12000), order: conversation.length + fallback.length })
     }
   }
   function tool(id, name, args) {
     if (!args || typeof args !== 'object') return
-    const path = ['Write','Edit','MultiEdit','NotebookEdit'].includes(name) && safePath(args.file_path || args.notebook_path, meta.cwd)
+    const path = ['Write','Edit','MultiEdit','NotebookEdit','write_file','replace','edit','create','write'].includes(name) &&
+      safePath(args.file_path || args.notebook_path || args.filePath || args.path, meta.cwd)
     if (path) files.add(path)
-    if (!id || !['Bash','exec_command','shell_command','shell'].includes(name)) return
+    if (!id || !['Bash','exec_command','shell_command','shell','bash','powershell','run_shell_command'].includes(name)) return
     const cmd = args.cmd || args.command
     const label = checkName(Array.isArray(cmd) ? cmd.at(-1) : cmd)
     if (!label) return
@@ -120,23 +142,21 @@ export function createParser() {
     if (check) check.result = status
     pending.delete(id)
   }
+  const sink = { meta, stats, identify, speak, tool, result }
+  const adapter = createAdapter(sink)
   function push(line) {
     if (!line.trim()) return
     stats.lines++
-    const r = decode(line)
+    const r = decode(line.trimStart())
     if (!r || typeof r !== 'object') { stats.invalid++; return }
     const m = metadata(r)
-    if (m?.child || r.isSidechain || r.isMeta) return
-    if (m) {
-      if (meta.source && m.source !== meta.source || meta.id && m.id && m.id !== meta.id) mixed = true
-      meta.source = m.source
-      if (typeof m.id === 'string') meta.id ||= m.id
-      if (typeof m.cwd === 'string') meta.cwd ||= m.cwd
-    }
-    if (meta.source === 'claude' && (r.type === 'response_item' || r.type === 'event_msg')) mixed = true
+    if (m?.child && ['gemini','copilot','codex'].includes(m.source)) throw new Error('Select a main session, not a subagent.')
+    if (r.isSidechain || r.isMeta || r.isSynthetic) return
+    if (adapter.push(r, m)) return
+    if (m) identify(m.source, m.id, m.cwd)
+    if (r.type === 'response_item' || r.type === 'event_msg') identify('codex')
     const p = r.payload
     if (r.type === 'response_item' && p) {
-      meta.source ||= 'codex'
       if (p.type === 'message' && ['user','assistant'].includes(p.role) && !['analysis','reasoning'].includes(p.phase)) {
         speak(p.role, p.content)
       } else if (p.type === 'function_call') {
@@ -152,7 +172,6 @@ export function createParser() {
         result(p.call_id, /^-?\d+$/.test(String(status)) ? 'exit ' + Number(status) : 'unknown')
       }
     } else if (r.type === 'event_msg' && p) {
-      meta.source ||= 'codex'
       if (p.type === 'user_message' || p.type === 'agent_message') speak(p.type === 'user_message' ? 'user' : 'assistant', p.message, true)
     } else if (['user','assistant'].includes(r.type) && r.message) {
       const c = r.message.content
@@ -162,24 +181,36 @@ export function createParser() {
           result(block.tool_use_id, block.is_error === true ? 'tool error' : block.is_error === false ? 'tool OK' : 'unknown')
         }
       }
-      if (!r.isCompactSummary && !r.isApiErrorMessage) speak(r.type, c)
+      if (!r.isCompactSummary && !r.isApiErrorMessage && (!r.message.role || r.message.role === r.type)) speak(r.type, c)
     }
   }
   function finish() {
-    if (mixed) throw new Error('Mixed sessions. Choose a single transcript.')
+    adapter.finish()
     const roles = new Set(conversation.map(c => c.role))
     const all = [...conversation, ...fallback.filter(f => !roles.has(f.role))].sort((a,b) => a.order - b.order)
-    const users = all.filter(p => p.role === 'user').map(p => p.text)
-    if (!users.length || !meta.source) throw new Error('No supported user turns. Choose a local Codex or Claude Code JSONL session.')
+    const requests = all.filter(p => p.role === 'user')
+    const users = requests.map(p => p.text)
+    const origins = requests.map(p => p.origin)
+    if (!users.length || !meta.source) throw new Error('No supported user turns. Try diffcarry formats or paste a labelled transcript.')
     const notes = all.filter(p => p.role === 'assistant').map(p => p.text)
     stats.omitted = Math.max(0, stats.lines - all.length - stats.invalid)
-    return { ...meta, stats, users, notes, checks, files: [...files] }
+    if (options.from && options.from !== meta.source) throw new Error('The selected transcript belongs to a different source.')
+    return { ...meta, stats, users, origins, notes, checks, files: [...files] }
   }
-  return { push, finish }
+  return { push, finish, document: obj => readDocument(obj, sink, adapter, options),
+    transcript: (value, plain) => parseTranscript(value, sink, plain) }
 }
 
-export function parseText(text) {
-  const parser = createParser()
-  for (const line of text.replace(/^\uFEFF/, '').split('\n')) parser.push(line)
+export function parseText(text, options = {}) {
+  if (typeof text !== 'string') throw new Error('Expected a string transcript.')
+  const input = text.replace(/^\uFEFF/, '').trim()
+  const parser = createParser(options)
+  const plain = options.from === 'text' || input.startsWith(MARK + '\n')
+  if (plain || isTranscript(input)) {
+    parser.transcript(input, plain)
+  } else {
+    const doc = (input.startsWith('{') || input.startsWith('[')) ? decode(input) : null
+    if (!doc || !parser.document(doc)) for (const line of input.split('\n')) parser.push(line)
+  }
   return parser.finish()
 }

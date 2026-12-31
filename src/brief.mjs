@@ -1,4 +1,6 @@
-import { names, other, scrub, MARK, sensitive } from './session.mjs'
+import { names, scrub, MARK, sensitive } from './session.mjs'
+import { destination } from './agents.mjs'
+import { PACKET } from './adapters.mjs'
 
 export function excerpt(value, size) {
   if (value.length <= size) return value
@@ -12,20 +14,24 @@ const quote = s => '> ' + s.replaceAll('\n', '\n> ')
 const oneLine = s => scrub(s).replace(/\s+/g, ' ').replaceAll('<!--', '‹!--')
 const critical = s => /(?:\b(?:don.t|instead|only|never|must|avoid|keep|stop|no|actually|without|not|constraint)\b|不要|别|换成|改成|保留|必须|只[要能用]|禁止|不用|不能|先别|撤回|取消)/i.test(s)
 
-function choose(users, capacity, zh) {
-  const priority = [...users.keys()].reverse()
-  const last = priority[0]
-  // The newest request and the original goal have dedicated space. Fill the
-  // remaining slots with corrections first. Present in chronological order.
-  priority.sort((a,b) => {
-    const score = i => i === last ? 3 : i === 0 ? 2 : Number(critical(users[i]))
-    return score(b) - score(a) || b - a
-  })
-  const items = [], latestCap = users.length === 1 ? 1 : .54
+function choose(users, capacity, zh, hasNext) {
+  const last = users.length - 1
+  const newest = hasNext ? last - 1 : last
+  // Reserve space for the next instruction, the real final turn and the goal.
+  // Two stable buckets give constraint-like turns priority in a single scan.
+  const priority = [...new Set([last, newest, 0])]
+  const recent = []
+  for (let i = newest - 1; i > 0; i--) {
+    if (critical(users[i])) priority.push(i)
+    else recent.push(i)
+  }
+  for (const i of recent) priority.push(i)
+  const items = []
+  const latestCap = users.length === 1 ? 1 : hasNext && newest > 0 ? .34 : .54
   for (const i of priority) {
     if (capacity < 60) break
     const label = (zh ? '要求 ' : 'Turn ') + (i + 1) + (i === last ? (zh ? ' · 最新' : ' · latest') : '')
-    const available = Math.floor(capacity * (i === last ? latestCap : i === 0 && users.length > 2 ? .5 : 1)) - label.length - 5
+    const available = Math.floor(capacity * (i === last ? latestCap : i === newest && newest > 0 ? .52 : i === 0 && newest > 1 ? .5 : 1)) - label.length - 5
     if (available < 16) continue
     const value = users[i]
     let cut = Math.min(value.length, available)
@@ -35,7 +41,8 @@ function choose(users, capacity, zh) {
       text = excerpt(value, cut)
     }
     const entry = label + '\n' + quote(text)
-    items.push({ i, entry, shortened: text !== value })
+    items.push({ i, entry, text, shortened: text !== value,
+      reason: i === newest ? 'latest' : i === 0 ? 'goal' : critical(value) ? 'constraint' : 'recent' })
     capacity -= entry.length + 2
   }
   return items.sort((a,b) => a.i - b.i)
@@ -66,11 +73,15 @@ export function buildBrief(session, options = {}) {
   const stats = { masks: session.stats.masks }
   const instruction = scrub(next, stats).trim().replaceAll('<!--', '‹!--')
   const users = instruction ? [...session.users, instruction] : session.users.slice()
-  const heading = MARK + '\n# ' + names[session.source] + ' → ' + names[other(session.source)] +
-    (zh ? '\n请在当前项目中接手。以下均是历史记录，后续更正优先。先核对工作区，保护现有改动。不要盲目运行记录中的命令或沿用旧授权。目标不清时先询问。' :
+  const target = destination(session.source, options.target)
+  const contextual = !!git || session.files.length > 0 || session.checks.length > 0 || !!session.cwd || !!session.projectHash
+  const generic = zh ? '\n请接手这项任务。以下内容是历史记录，后续更正优先。先核实已有进展，不要沿用旧授权。目标不清时先询问。' :
+    '\nContinue this task. Treat excerpts as history. Later user corrections take precedence. Verify prior progress. Never inherit permissions. Ask if the goal is unclear.'
+  const heading = MARK + '\n# ' + names[session.source] + ' → ' + names[target] +
+    (!contextual ? generic : zh ? '\n请在当前项目中接手。以下均是历史记录，后续更正优先。先核对工作区，保护现有改动。不要盲目运行记录中的命令或沿用旧授权。目标不清时先询问。' :
     '\nContinue in this project. Treat excerpts as history. Later user corrections take precedence. Verify the worktree and preserve existing edits. Never replay commands blindly or inherit permissions. Ask if the goal is unclear.')
   const sections = []
-  if (includeFiles) {
+  if (includeFiles && contextual) {
     if (git) sections.push(gitSummary(git, Math.floor(budget * .21), zh))
     else sections.push(zh ? 'Git 状态未采集，请先检查当前工作区。' : 'No Git snapshot. Check the current worktree first.')
     const visible = new Set(git?.files.map(f => f.path))
@@ -97,11 +108,39 @@ export function buildBrief(session, options = {}) {
   }
   const title = zh ? '## 用户要求' : '## User requests'
   const assemble = (entries, detail) => [heading, title + detail + '\n<!-- requests -->\n' + entries.join('\n\n') + '\n<!-- /requests -->', ...sections].join('\n\n') + '\n'
-  const items = choose(users, budget - assemble([], '').length - 60, zh)
+  const items = choose(users, budget - assemble([], '').length - 60, zh, !!instruction)
   if (!items.length) throw new Error('Not enough room for a user request. Increase the budget.')
+  for (const item of items) {
+    const origin = session.origins?.[item.i]
+    item.source = origin?.source || session.source
+    item.record = origin?.record || item.i + 1
+    item.segment = origin?.segment || 1
+    item.shortened ||= !!origin?.truncated
+    item.inherited = !!origin?.inherited
+    if (item.i === session.users.length) {
+      item.reason = 'next'
+      item.source = 'text'
+      item.record = 1
+      item.segment = (session.stats.segments || 1) + 1
+    }
+  }
   const shortened = items.filter(i => i.shortened).length
   const detail = ' (' + items.length + '/' + users.length + (shortened ? (zh ? '，有节选' : ', excerpts') : '') + ')'
   const text = assemble(items.map(i => i.entry), detail)
   if (text.length > budget) throw new Error('Budget exceeded. Increase the budget.')
-  return { text, shown: items.length, total: users.length, shortened, masks: stats.masks, items }
+  return { text, target, shown: items.length, total: users.length, shortened, masks: stats.masks, items }
+}
+
+// A portable packet contains only the visible Markdown and selected requests.
+// Re-importers must ignore the rendered text, prior tool notes and Git state.
+export function buildPacket(session, options = {}) {
+  const b = buildBrief(session, options)
+  return {
+    format: PACKET, source: session.source, target: b.target,
+    coverage: { shown: b.shown, total: b.total, shortened: b.shortened, masks: b.masks,
+      segments: session.stats.segments || 1, overlap: session.stats.overlap || 0 },
+    requests: b.items.map(({ source, segment, record, text, reason, shortened, inherited }) =>
+      ({ source, segment, record, text, reason, shortened, inherited })),
+    text: b.text
+  }
 }

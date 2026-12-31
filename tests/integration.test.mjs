@@ -1,8 +1,9 @@
 import test from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, symlinkSync } from 'node:fs'
+import { realpathSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { compare, snapshot, sameProject } from '../src/worktree.mjs'
@@ -10,10 +11,11 @@ import { discover, select } from '../src/discover.mjs'
 
 const bin = fileURLToPath(new URL('../bin/diffcarry.mjs', import.meta.url))
 function fixture(t) {
-  const top = mkdtempSync(join(tmpdir(),'diffcarry-test-'))
+  const top = realpathSync(mkdtempSync(join(tmpdir(),'diffcarry-test-')))
   t.after(() => rmSync(top, { recursive:true, force:true }))
   const cwd = join(top,'app')
-  const env = { ...process.env, CODEX_HOME:join(top,'.codex'), CLAUDE_CONFIG_DIR:join(top,'.claude') }
+  const env = { ...process.env, CODEX_HOME:join(top,'.codex'), CLAUDE_CONFIG_DIR:join(top,'.claude'),
+    COPILOT_HOME:join(top,'.copilot'), GEMINI_CLI_HOME:top }
   const write = (p,s) => { mkdirSync(dirname(p),{recursive:true}); writeFileSync(p,s) }
   const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8'})
   const cli = (...args) => spawnSync(process.execPath,[bin,...args],{cwd,env,encoding:'utf8',timeout:15000})
@@ -129,4 +131,72 @@ test('Generated HTML escapes text, removes absolute metadata and honors exclusio
   assert.ok(!html.includes(top))
   assert.ok(!html.includes('pretend'))
   assert.equal(cli('preview','--html',report,'--file',path).status,1)
+})
+
+test('Project discovery includes Gemini headers and Copilot events with strict project matching', t => {
+  const {top,cwd,env,write,cli} = fixture(t)
+  const gemini = (id,path) => {
+    const file = join(top,'.gemini','tmp','slug','chats','session-'+id+'.jsonl')
+    write(file,JSON.stringify({sessionId:id,projectHash:createHash('sha256').update(path).digest('hex')})+
+      '\n'+JSON.stringify({id:'a',type:'user',content:'fix retry'})+'\n')
+    return file
+  }
+  const copilot = (id,dir) => write(join(env.COPILOT_HOME,'session-state',id,'events.jsonl'),
+    JSON.stringify({type:'session.start',data:{sessionId:id,context:{cwd:dir}}})+'\n'+
+    JSON.stringify({type:'user.message',data:{content:'test retry'}})+'\n')
+  gemini('gem-1',cwd)
+  const foreign = gemini('gem-2',top)
+  copilot('co-1',cwd)
+  copilot('co-2',top)
+  assert.deepEqual(discover(cwd,'gemini',env).map(x=>x.id),['gem-1'])
+  assert.deepEqual(discover(cwd,'copilot',env).map(x=>x.id),['co-1'])
+  assert.equal(cli('preview','--file',foreign,'--attach-here').status,1)
+  for (const from of ['gemini','copilot']) {
+    const result = cli('to','opencode','--from',from,'--json')
+    assert.equal(result.status,0,result.stderr)
+    const packet = JSON.parse(result.stdout)
+    assert.equal(packet.source,from)
+    assert.equal(packet.target,'opencode')
+    assert.match(packet.text,/Git snapshot/)
+  }
+})
+
+test('Unbound imports never collect Git implicitly. Explicit attachment supports new checkpoint targets', t => {
+  const {top,write,cli} = fixture(t)
+  const file = join(top,'history.json')
+  const checkpoint = join(top,'bound.carry.json')
+  write(file,JSON.stringify([{role:'user',content:'design a header'}]))
+  const text = cli('to','cursor','--file',file)
+  assert.equal(text.status,0,text.stderr)
+  assert.match(text.stderr,/Paste/)
+  assert.doesNotMatch(text.stdout,/Git snapshot|worktree/)
+  assert.equal(cli('save',checkpoint,'--file',file).status,1)
+  const save = cli('save',checkpoint,'--file',file,'--to','opencode','--attach-here')
+  assert.equal(save.status,0,save.stderr)
+  const r = cli('resume',checkpoint,'--print')
+  assert.equal(r.status,0,r.stderr)
+  assert.match(r.stdout,/Messages → OpenCode/)
+  assert.match(r.stdout,/Git snapshot/)
+})
+
+test('A stdin pipeline can merge files, explain selection and re-import JSON without launching', t => {
+  const {cwd,top,env,write,cli} = fixture(t)
+  const file = join(top,'early.txt')
+  write(file,'User: first\nAssistant: stale note\nUser: second')
+  const r = spawnSync(process.execPath,[bin,'to','gemini','--file',file,'--file','-','--json','--explain'],
+    {cwd,env,input:'{"role":"user","content":"second"}\n{"role":"user","content":"third"}',encoding:'utf8',timeout:15000})
+  assert.equal(r.status,0,r.stderr)
+  const packet = JSON.parse(r.stdout)
+  assert.equal(packet.coverage.overlap,1)
+  assert.match(r.stderr,/messages 2\/2  latest/)
+  assert.doesNotMatch(r.stderr,/first|second|third/)
+  assert.doesNotMatch(r.stdout,/stale note/)
+  assert.deepEqual(packet.requests.map(x=>x.text),['first','second','third'])
+  const exported = join(top,'relay.json')
+  write(exported,r.stdout)
+  const next = cli('preview','--file',exported,'--to','windsurf','--json')
+  assert.equal(next.status,0,next.stderr)
+  assert.deepEqual(JSON.parse(next.stdout).requests.map(x=>x.text),['first','second','third'])
+  assert.equal(cli('to','__proto__','--file',file).status,1)
+  assert.equal(cli('to','chatgpt','--file',file,'--copy','--json').status,1)
 })
