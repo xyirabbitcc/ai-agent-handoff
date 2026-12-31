@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Claude Code ↔ Codex Task Handoff</title>
-<meta name="description" content="Switch between Claude Code and Codex without repeating your instructions. Review the task, Git changes and checks locally.">
+<title>DiffCarry · AI Task Handoff</title>
+<meta name="description" content="Carry a task across Claude Code, Codex, Gemini CLI, Copilot, OpenCode and other AI tools. Merge conversations locally.">
 <link rel="canonical" href="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Claude Code ↔ Codex Task Handoff">
+<meta property="og:title" content="DiffCarry · AI Task Handoff">
 <meta property="og:description" content="Switch coding agents mid-task. See the latest correction, changed files and failing check in a working example.">
 <meta property="og:url" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
 <meta property="og:image" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/share.png">
@@ -142,6 +142,30 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
 @media(max-width:760px){.repo{padding:5px 7px;gap:4px}.repo [data-i]{display:none}.repo .compact{display:inline}.resources{gap:12px}}
 @media(max-width:390px){.links .repo{border:0;padding:0}.links{gap:6px}#locale{padding-left:6px}.brand>span{font-size:14px}}
 @media(max-width:350px){.links #guide{display:none}.brand>span{font-size:13px}}
+
+.open-row{gap:10px;color:var(--ink)}
+#paste{height:42px}
+.agent{position:relative;min-width:0;transition:border-color .15s,background .15s}
+.agent:has(select:enabled):is(:hover,:focus-within){border-color:#b8afff;background:#f5f3ff}
+.agent select{appearance:none;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.agent select:disabled{cursor:default}
+.agent span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.agent:has(select:enabled) span:after{content:"";display:block;width:5px;height:5px;border:solid #747890;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.agent .symbol{display:grid;place-items:center;border-radius:10px;background:var(--surface);color:var(--tone);height:34px;width:34px;font:bold 18px var(--mono)}
+.turn>span:first-of-type{min-width:0;flex:1}
+.origin{font-size:10.5px;color:#6e7186;display:block;margin-top:3px;line-height:1.4}
+.turn.latest .origin{color:#674fd0}
+.turn.latest{flex-wrap:nowrap}
+#modalBody .inputBox{min-height:190px;font:13px/1.55 var(--mono);max-height:50vh}
+#modalBody .reorder{display:flex;gap:8px;align-items:center;margin:8px 0}
+#modalBody .reorder span{flex:1;overflow-wrap:anywhere;font-size:13px}
+#modalBody .reorder button{height:30px;padding:0 10px}
+#modalBody .warning{color:#a33c18}
+@media(min-width:961px){.workspace{grid-template-columns:350px minmax(0,1fr)}.route{gap:6px}.intro{margin:27px auto 23px}.intro p{max-width:66ch}.open-row{flex-shrink:0}#paper{padding:22px 26px}.turn{padding-top:6px;padding-bottom:6px}#paper h3{margin:17px 0 8px}}
+@media(min-width:761px) and (max-width:960px){.agent span{font-size:11px}.tabs button{padding:0 6px}.toolbar{flex-wrap:wrap}}
+@media(max-width:760px){.agent .symbol{width:23px;height:23px;font-size:13px;border-radius:6px}.open-row{width:100%}.open-row button{flex:1}#copy{min-width:38px}.agent{gap:5px}#paper h3{flex-wrap:wrap}.toolbar{gap:6px}.tabs button{padding:0 7px}}
+@media(max-width:439px){#copy span{display:none}#copy{padding:0}.agent{height:78px;flex-direction:column;gap:4px}.agent svg{height:24px}.route{gap:3px}.agent span{font-size:11px}}
+@media(max-width:350px){.tabs button{padding:0 4px}.actions{gap:3px}.toolbar{padding:9px}#copy{min-width:32px}}
 </style>
 </head>
 <body>
@@ -150,7 +174,7 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
   <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
    <rect x="1" y="1" width="34" height="34" rx="10" fill="#6046eb"/>
    <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
-  </svg><span>Claude Code ↔ Codex <span class="product" data-i="product">Task Handoff</span></span></div>
+  </svg><span>DiffCarry <span class="product" data-i="product">AI Task Handoff</span></span></div>
   <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
     <a href="https://github.com/xyirabbitcc/claude-codex-task-handoff" class="repo" target="_blank" rel="noopener noreferrer" id="repo"><i data-icon="star"></i><span data-i="star"></span><span class="compact">GitHub</span></a>
     <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
@@ -160,8 +184,8 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
 <main class="wrap">
  <div class="intro">
   <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
-  <div class="open-row"><span data-i="drop"></span><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
-  <input type="file" id="file" accept=".jsonl,.ndjson" hidden></div>
+  <div class="open-row"><button id="paste"><i data-icon="chat"></i><span data-i="paste"></span></button><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
+  <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,.md" multiple hidden></div>
  </div>
  <div class="workspace">
   <aside class="panel">
@@ -183,14 +207,14 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
    </section>
    <section>
     <div class="label-row"><h2><label for="budget" data-i="budget"></label></h2><output for="budget" id="cap"></output></div>
-    <input type="range" id="budget" min="1800" max="24000" step="100" value="6000">
+    <input type="range" id="budget" min="1800" max="24000" step="1" value="6000">
     <h2><label for="next" data-i="next"></label><small data-i="optional"></small></h2>
     <textarea rows="2" id="next" maxlength="6000" spellcheck="false"></textarea>
    </section>
   </aside>
   <article class="panel">
    <div class="toolbar">
-    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button></div>
+    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button><button id="json">JSON</button></div>
     <div class="actions"><button id="download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span data-i="copy"></span></button></div>
    </div>
    <div id="paper" tabindex="0"></div>
@@ -208,10 +232,333 @@ dialog::backdrop{background:#1c1c344f;backdrop-filter:blur(3px)}
 <div id="dropzone" hidden><span data-i="dropzone"></span></div>
 <noscript>Open this file in a browser with JavaScript enabled. All processing is local.</noscript>
 <script type="module">
+// Source formats and delivery mechanisms are independent. Only built-in
+// commands can start a process. Transcript fields are never executable names.
+const agents = Object.freeze({
+  claude:   { name: 'Claude Code', input: 'JSONL', cli: ['claude'], discover: true, demo: 'claude.jsonl' },
+  codex:    { name: 'Codex', input: 'JSONL', cli: ['codex'], discover: true, demo: 'codex.jsonl' },
+  gemini:   { name: 'Gemini CLI', input: 'JSON / JSONL', cli: ['gemini','--prompt-interactive'], discover: true, demo: 'gemini.jsonl' },
+  copilot:  { name: 'Copilot CLI', input: 'events.jsonl', cli: ['copilot','-i'], discover: true, demo: 'copilot.jsonl' },
+  opencode: { name: 'OpenCode', input: 'session export JSON', cli: ['opencode','--prompt'], demo: 'opencode.json' },
+  chatgpt:  { name: 'ChatGPT', input: 'mapping + current_node', paste: true, demo: 'chatgpt.json' },
+  messages: { name: 'Messages', input: 'role/content JSON / JSONL', demo: 'messages.json' },
+  transcript: { name: 'Transcript', input: 'role-labelled text', demo: 'transcript.txt' },
+  text:     { name: 'Task', input: 'plain text (explicit)', demo: 'task.txt' },
+  cursor:   { name: 'Cursor', paste: true },
+  windsurf: { name: 'Windsurf', paste: true },
+  markdown: { name: 'Markdown', paste: true }
+})
+const names = Object.fromEntries(Object.entries(agents).map(([id,a]) => [id, a.name]))
+const sources = Object.keys(agents).filter(id => agents[id].input)
+const targets = Object.keys(agents).filter(id => agents[id].cli || agents[id].paste)
+const other = source => source === 'claude' ? 'codex' : source === 'codex' ? 'claude' : 'markdown'
+function destination(source, target = other(source)) {
+  if (!targets.includes(target)) throw new Error('Unknown destination. Try diffcarry formats.')
+  if (target === source) throw new Error('Source and target must differ.')
+  return target
+}
+function launchCommand(target, prompt) {
+  if (!targets.includes(target)) throw new Error('Unknown destination.')
+  const cli = agents[target].cli
+  if (!cli) return null
+  return { command: cli[0], args: [...cli.slice(1), prompt] }
+}
+
+
+
+// Readers emit only role text, narrow tool fields and source positions. No raw
+// tool bodies, attachments, event IDs or provider configs belong in the brief.
+const PACKET = 'diffcarry/handoff/1'
+const listOf = value => Array.isArray(value) ? value : []
+const publicRole = r => r === 'user' || r === 'assistant'
+const hiddenMessage = r => !r || r.synthetic || r.isSynthetic || r.isSidechain || r.isMeta || r.ignored || r.hidden || r.thought ||
+  ['analysis','reasoning','commentary_private'].includes(r.phase) || ['analysis','reasoning'].includes(r.channel)
+const toolStatus = ok => ok === true ? 'tool OK' : ok === false ? 'tool error' : 'unknown'
+function editOrCheck(sink, tool, args, status) {
+  const key = Symbol()
+  sink.tool(key, tool, args)
+  sink.result(key, status)
+}
+
+function genericMessage(r, sink) {
+  if (publicRole(r?.role) && !hiddenMessage(r) && (!r.recipient || r.recipient === 'all')) sink.speak(r.role, r.content)
+}
+function geminiText(value) {
+  if (typeof value === 'string') return value
+  return (Array.isArray(value) ? value : [value]).map(p =>
+    typeof p === 'string' ? p : p && !p.thought && !p.functionResponse && !p.functionCall &&
+      !p.inlineData && !p.fileData && !p.thoughtSignature && typeof p.text === 'string' ? p.text : ''
+  ).filter(Boolean).join('\n')
+}
+function geminiMessage(r, sink) {
+  if (hiddenMessage(r)) return
+  if (r.type === 'user') sink.speak('user', geminiText(r.displayContent ?? r.content))
+  if (r.type !== 'gemini') return
+  sink.speak('assistant', geminiText(r.content))
+  for (const t of listOf(r.toolCalls)) {
+    if (t && !t.agentId) editOrCheck(sink, t.name, t.args, toolStatus(
+      t.status === 'success' ? true : t.status === 'error' ? false : undefined))
+  }
+}
+
+function copilotEvent(r, sink) {
+  const d = r.data
+  if (!d || r.agentId || r.ephemeral || d.parentAgentTaskId || hiddenMessage(d)) return
+  switch (r.type) {
+    case 'user.message':
+      if (!d.agentAuthored && !d.isAutopilotContinuation) sink.speak('user', d.content)
+      break
+    case 'assistant.message': sink.speak('assistant', d.content); break
+    case 'tool.execution_start':
+      if (!d.mcpServerName) sink.tool(d.toolCallId, d.toolName, d.arguments)
+      break
+    case 'tool.execution_complete': {
+      const code = d.shellExecution?.exitCode
+      sink.result(d.toolCallId, Number.isSafeInteger(code) ? 'exit ' + code : toolStatus(d.success))
+      break
+    }
+  }
+}
+
+function openCodeMessage(r, sink) {
+  // V1 uses info/parts. The session transfer format uses type/text/content.
+  const info = r?.info || r
+  if (hiddenMessage(info)) return
+  const role = info.role || info.type
+  if (info.sessionID && sink.meta.id && info.sessionID !== sink.meta.id) throw new Error('Mixed sessions in OpenCode export.')
+  if (!publicRole(role)) return
+  if (role === 'user' && typeof r.text === 'string') {
+    if (!/^\[redacted:text:/.test(r.text)) sink.speak(role, r.text)
+    return
+  }
+  const parts = listOf(r.parts ?? r.content).filter(p => !hiddenMessage(p) && !p?.thought)
+  sink.speak(role, parts.filter(p => p.type === 'text' && !/^\[redacted:text:/.test(p.text)))
+  if (role !== 'assistant') return
+  for (const p of parts) {
+    if (p.type !== 'tool' || !p.state || p.executed === false) continue
+    const code = p.state.metadata?.exit
+    const status = p.state.status
+    editOrCheck(sink, p.tool || p.name, p.state.input, Number.isSafeInteger(code) ? 'exit ' + code :
+      toolStatus(status === 'error' ? false : status === 'completed' ? true : undefined))
+  }
+}
+
+function readChatGPT(chat, sink) {
+  const path = [], seen = new Set()
+  let cursor = chat.current_node
+  while (cursor != null) {
+    if (typeof cursor !== 'string' || seen.has(cursor) || !Object.hasOwn(chat.mapping, cursor)) {
+      throw new Error('Broken or cyclic ChatGPT conversation branch.')
+    }
+    seen.add(cursor)
+    const node = chat.mapping[cursor]
+    if (!node) throw new Error('Missing ChatGPT conversation node.')
+    path.push(node.message)
+    cursor = node.parent
+  }
+  sink.identify('chatgpt')
+  for (const m of path.reverse()) {
+    sink.stats.lines++
+    const role = m?.author?.role
+    if (!publicRole(role) || hiddenMessage(m) || m.metadata?.is_visually_hidden_from_conversation ||
+        m.metadata?.is_user_system_message || (m.recipient && m.recipient !== 'all') ||
+        !['text','multimodal_text'].includes(m.content?.content_type)) continue
+    sink.speak(role, listOf(m.content.parts).filter(p => typeof p === 'string').join('\n'))
+  }
+}
+
+// Gemini and Copilot can revise past events. Apply edits before extracting
+// requests or check statuses, so a withdrawn turn cannot leave stale evidence.
+function revise(records, r) {
+  const copilot = r.type === 'session.snapshot_rewind'
+  if (copilot && Array.isArray(r.data?.eventIds)) {
+    for (const id of r.data.eventIds) records.delete(id)
+    return
+  }
+  if (copilot || '$rewindTo' in r) {
+    const first = copilot ? r.data?.upToEventId : r.$rewindTo
+    if (!records.has(first)) throw new Error('Incomplete rewind history. Export a complete session.')
+    let remove = false
+    for (const id of records.keys()) {
+      if (id === first) remove = true
+      if (remove) records.delete(id)
+    }
+    return
+  }
+  const patch = r.$patch
+  if (!patch || typeof patch !== 'object') throw new Error('Invalid message patch.')
+  for (const change of [patch, ...listOf(patch.updates)]) {
+    const item = records.get(change?.id)
+    if (item && change && Object.hasOwn(change, 'content')) {
+      item.row.content = change.content
+      delete item.row.displayContent
+    }
+  }
+  for (const id of listOf(patch.removeIds)) records.delete(id)
+  if (Array.isArray(patch.orderIds)) {
+    const ordered = new Map()
+    // Gemini lists only the suffix being reordered. Unlisted turns stay first.
+    const tail = new Set(patch.orderIds)
+    for (const [id, entry] of records) if (!tail.has(id)) ordered.set(id, entry)
+    for (const id of tail) if (records.has(id)) ordered.set(id, records.get(id))
+    records.clear()
+    for (const [id, entry] of ordered) records.set(id, entry)
+  }
+}
+
+function createAdapter(sink) {
+  const { meta, stats, identify } = sink
+  const records = new Map()
+  function push(r, m) {
+    if (!r || typeof r !== 'object') { stats.invalid++; return true }
+    if (m?.source === 'gemini' || m?.source === 'copilot') {
+      identify(m.source, m.id, m.cwd, m.projectHash)
+      if (m.source === 'gemini') {
+        for (const row of listOf(r.messages)) { stats.lines++; push(row) }
+        return true
+      }
+    }
+    if (typeof r.role === 'string' && ('content' in r) && !r.message && !r.payload) {
+      identify('messages', r.sessionId || r.session_id)
+      genericMessage(r, sink)
+      return true
+    }
+    if (r.type === 'response_item' || r.type === 'event_msg' || m?.source === 'codex' ||
+        (m?.source === 'claude' && r.message)) return false
+    if (['user.message','assistant.message','tool.execution_start','tool.execution_complete','session.snapshot_rewind'].includes(r.type)) {
+      identify('copilot')
+    }
+    if (meta.source !== 'gemini' && meta.source !== 'copilot') return false
+    if ((meta.source === 'gemini' && ('$rewindTo' in r || '$patch' in r)) ||
+        (meta.source === 'copilot' && r.type === 'session.snapshot_rewind')) {
+      revise(records, r)
+    } else if (meta.source === 'copilot' && r.type === 'session.context_changed' &&
+               (r.data?.cwd || r.data?.context?.cwd)) {
+      const cwd = r.data.cwd || r.data.context.cwd
+      if (typeof cwd === 'string') meta.cwd = cwd
+    } else if (typeof r.type === 'string') {
+      // Keep only the fields needed for replay. Large tool results can be dropped immediately.
+      const row = meta.source === 'gemini' ?
+        { type: r.type, content: r.content, displayContent: r.displayContent,
+          toolCalls: listOf(r.toolCalls).map(t => t && ({ name:t.name, args:t.args, status:t.status, agentId:t.agentId })) } :
+        { type:r.type, agentId:r.agentId, ephemeral:r.ephemeral,
+          data: r.data && { content:r.data.content, phase:r.data.phase, channel:r.data.channel,
+            parentAgentTaskId:r.data.parentAgentTaskId, agentAuthored:r.data.agentAuthored,
+            isAutopilotContinuation:r.data.isAutopilotContinuation, toolCallId:r.data.toolCallId,
+            toolName:r.data.toolName, arguments:r.data.arguments, mcpServerName:r.data.mcpServerName,
+            success:r.data.success, shellExecution:r.data.shellExecution } }
+      if (!hiddenMessage(r) && !hiddenMessage(r.data || r)) {
+        records.set(typeof r.id === 'string' ? r.id : Symbol(), { row, record:stats.lines })
+      }
+    }
+    return true
+  }
+  function finish() {
+    if (!records.size) return
+    const n = stats.lines
+    for (const { row, record } of records.values()) {
+      stats.lines = record
+      if (meta.source === 'gemini') geminiMessage(row, sink)
+      else copilotEvent(row, sink)
+    }
+    stats.lines = n
+    records.clear()
+  }
+  return { push, finish }
+}
+
+const isChat = x => x && x.mapping && typeof x.current_node === 'string'
+function readDocument(doc, sink, adapter, options) {
+  const { identify, stats } = sink
+  if (doc.format === PACKET) {
+    if (!Array.isArray(doc.requests) || !doc.requests.length || !sources.includes(doc.source)) throw new Error('Invalid handoff packet.')
+    identify(doc.source)
+    for (const turn of doc.requests) {
+      if (!turn || typeof turn.text !== 'string' || !sources.includes(turn.source) ||
+          !Number.isSafeInteger(turn.record) || turn.record < 1) throw new Error('Invalid handoff request.')
+      stats.lines++
+      stats.inherited++
+      sink.speak('user', turn.text, false, { source:turn.source, record:turn.record, inherited:true, truncated:turn.shortened })
+    }
+    return true
+  }
+  if (doc.format && typeof doc.format === 'string' && doc.format.startsWith('diffcarry/')) {
+    throw new Error('Unknown handoff format or private checkpoint. Use resume for .carry.json.')
+  }
+  if (isChat(doc) || Array.isArray(doc) && doc.some(isChat)) {
+    const chats = Array.isArray(doc) ? doc : [doc]
+    if (chats.length > 1 && !options.conversation) throw new Error('Choose one ChatGPT conversation with --conversation 1…' + chats.length + '.')
+    const n = Number(options.conversation ?? 1)
+    if (!Number.isInteger(n) || !isChat(chats[n-1])) throw new Error('Invalid conversation index.')
+    readChatGPT(chats[n-1], sink)
+    return true
+  }
+  if (doc.sessionId && typeof doc.projectHash === 'string') {
+    if (doc.kind === 'subagent') throw new Error('Choose a main Gemini CLI session.')
+    stats.lines++
+    adapter.push(doc, {source:'gemini', id:doc.sessionId, projectHash:doc.projectHash})
+    return true
+  }
+  if (doc.info?.id && Array.isArray(doc.messages) && doc.messages.some(row => row?.info?.role || row?.type === 'user')) {
+    const info = doc.info
+    if (info.parentID || info.parentId) throw new Error('Choose a main OpenCode session.')
+    identify('opencode', info.id, info.location?.directory || info.directory)
+    let reverted = info.revert?.messageID || info.revert?.messageId
+    for (const r of doc.messages) {
+      if (reverted && (r?.info?.id || r?.id) === reverted) { reverted = null; break }
+      stats.lines++
+      openCodeMessage(r, sink)
+    }
+    if (reverted) throw new Error('OpenCode revert point is missing.')
+    return true
+  }
+  const rows = Array.isArray(doc) ? doc : doc.messages
+  if (!Array.isArray(rows)) return false
+  for (const r of rows) {
+    if (!r || typeof r.role !== 'string' || !Object.hasOwn(r,'content')) throw new Error('Expected role/content messages from one conversation.')
+    identify('messages', r.sessionId || r.session_id)
+    stats.lines++
+    genericMessage(r, sink)
+  }
+  return true
+}
+
+const speaker = /^(?:#{1,4}\s+)?(?:\*\*)?(user|human|assistant|ai|cursor|system|developer|tool|reasoning|analysis|用户|我|助手|系统|工具|开发者|思考|推理)(?:\*\*)?(?:\s*[:：]\s*|\s*$)(.*)$/i
+const isTranscript = input => speaker.test(input.split('\n',1)[0])
+function parseTranscript(text, sink, plain) {
+  if (plain) {
+    sink.identify('text')
+    sink.stats.lines = 1
+    sink.speak('user', text)
+    return
+  }
+  sink.identify('transcript')
+  let role, line, buffer = [], fence = ''
+  function flush() {
+    if (role) sink.speak(role, buffer.join('\n').trim(), false, {record:line})
+    buffer = []
+  }
+  for (const s of text.split('\n')) {
+    sink.stats.lines++
+    const marker = s.match(/^\s*([~\x60]{3,})/)?.[1]
+    if (marker && (!fence || marker.startsWith(fence))) fence = fence ? '' : marker
+    const match = !fence && s.match(speaker)
+    if (!match) { if (role) buffer.push(s); continue }
+    flush()
+    const who = match[1].toLowerCase()
+    role = ['user','human','用户','我'].includes(who) ? 'user' :
+      ['assistant','ai','cursor','助手'].includes(who) ? 'assistant' : null
+    line = sink.stats.lines
+    buffer.push(match[2])
+  }
+  flush()
+}
+
 // The parser is also bundled into the offline viewer. Only explicitly recognized
 // role/content pairs can become excerpts. Tool output is never copied as prose.
-const names = { codex: 'Codex', claude: 'Claude Code' }
-const other = source => source === 'claude' ? 'codex' : 'claude'
+
+
+
 const MARK = '<!-- diffcarry:1 -->'
 
 function clean(text) {
@@ -257,7 +604,8 @@ function extractUser(value) {
 function textParts(content) {
   if (typeof content === 'string') return [content]
   return Array.isArray(content) ? content.filter(p =>
-    ['text','input_text','output_text'].includes(p?.type) && typeof p.text === 'string'
+    !p?.synthetic && !p?.hidden && !p?.ignored && !p?.thought && !p?.thoughtSignature &&
+    ![p?.phase,p?.channel].some(c => ['analysis','reasoning'].includes(c)) && ['text','input_text','output_text'].includes(p?.type) && typeof p.text === 'string'
   ).map(p => p.text) : []
 }
 
@@ -289,18 +637,33 @@ function metadata(row) {
     const p = row.payload
     return { source: 'codex', id: p.id || p.session_id, cwd: p.cwd, child: !!p.source?.subagent }
   }
+  if (row?.type === 'session.start' && row.data) {
+    return { source: 'copilot', id: row.data.sessionId, cwd: row.data.context?.cwd, child: !!row.agentId }
+  }
+  if (row?.sessionId && typeof row.projectHash === 'string') {
+    return { source: 'gemini', id: row.sessionId, projectHash: row.projectHash, child: row.kind === 'subagent' }
+  }
   if (['assistant','user','system','progress'].includes(row?.type) && (row.cwd || row.sessionId || row.message)) {
     return { source: 'claude', id: row.sessionId, cwd: row.cwd, child: !!row.isSidechain }
   }
   return null
 }
 
-function createParser() {
+function createParser(options = {}) {
   const meta = { source: '', id: '', cwd: '' }
   const stats = { masks: 0, invalid: 0, lines: 0, omitted: 0, inherited: 0 }
   const conversation = [], fallback = [], files = new Set(), checks = [], pending = new Map()
-  let mixed = false
-  function speak(role, content, alt = false) {
+  function identify(source, id = '', cwd = '', projectHash = '') {
+    if (meta.source && meta.source !== source || meta.id && id && meta.id !== id ||
+        meta.projectHash && projectHash && meta.projectHash !== projectHash) {
+      throw new Error('Mixed sessions. Choose a single transcript per file.')
+    }
+    meta.source ||= source
+    if (typeof id === 'string') meta.id ||= id
+    if (typeof cwd === 'string') meta.cwd ||= cwd
+    if (typeof projectHash === 'string' && projectHash) meta.projectHash ||= projectHash
+  }
+  function speak(role, content, alt = false, ref = {}) {
     const raw = textParts(content).map(t => role === 'user' ? extractUser(t) : t.trim()).filter(Boolean).join('\n')
     if (!raw) return
     const parts = role === 'user' ? unpack(raw) : [raw]
@@ -309,15 +672,20 @@ function createParser() {
       if (!part.trim()) continue
       const list = alt ? fallback : conversation
       // Scrub before truncation to avoid cutting a credential in half.
-      const value = scrub(part, stats).replaceAll('<!--', '‹!--')
-      list.push({ role, text: value.length <= 24000 ? value : value.slice(0, 12000) + '\n… [excerpt] …\n' + value.slice(-12000), order: stats.lines })
+      const value = scrub(part, stats).replaceAll('<!--', '‹!--').trim()
+      if (!value) continue
+      list.push({ role, origin: {
+        source: ref.source || meta.source, record: ref.record || stats.lines, inherited: !!ref.inherited || parts[0] !== raw,
+        truncated: !!ref.truncated || value.length > 24000
+      }, text: value.length <= 24000 ? value : value.slice(0, 12000) + '\n… [excerpt] …\n' + value.slice(-12000), order: conversation.length + fallback.length })
     }
   }
   function tool(id, name, args) {
     if (!args || typeof args !== 'object') return
-    const path = ['Write','Edit','MultiEdit','NotebookEdit'].includes(name) && safePath(args.file_path || args.notebook_path, meta.cwd)
+    const path = ['Write','Edit','MultiEdit','NotebookEdit','write_file','replace','edit','create','write'].includes(name) &&
+      safePath(args.file_path || args.notebook_path || args.filePath || args.path, meta.cwd)
     if (path) files.add(path)
-    if (!id || !['Bash','exec_command','shell_command','shell'].includes(name)) return
+    if (!id || !['Bash','exec_command','shell_command','shell','bash','powershell','run_shell_command'].includes(name)) return
     const cmd = args.cmd || args.command
     const label = checkName(Array.isArray(cmd) ? cmd.at(-1) : cmd)
     if (!label) return
@@ -330,23 +698,21 @@ function createParser() {
     if (check) check.result = status
     pending.delete(id)
   }
+  const sink = { meta, stats, identify, speak, tool, result }
+  const adapter = createAdapter(sink)
   function push(line) {
     if (!line.trim()) return
     stats.lines++
-    const r = decode(line)
+    const r = decode(line.trimStart())
     if (!r || typeof r !== 'object') { stats.invalid++; return }
     const m = metadata(r)
-    if (m?.child || r.isSidechain || r.isMeta) return
-    if (m) {
-      if (meta.source && m.source !== meta.source || meta.id && m.id && m.id !== meta.id) mixed = true
-      meta.source = m.source
-      if (typeof m.id === 'string') meta.id ||= m.id
-      if (typeof m.cwd === 'string') meta.cwd ||= m.cwd
-    }
-    if (meta.source === 'claude' && (r.type === 'response_item' || r.type === 'event_msg')) mixed = true
+    if (m?.child && ['gemini','copilot','codex'].includes(m.source)) throw new Error('Select a main session, not a subagent.')
+    if (r.isSidechain || r.isMeta || r.isSynthetic) return
+    if (adapter.push(r, m)) return
+    if (m) identify(m.source, m.id, m.cwd)
+    if (r.type === 'response_item' || r.type === 'event_msg') identify('codex')
     const p = r.payload
     if (r.type === 'response_item' && p) {
-      meta.source ||= 'codex'
       if (p.type === 'message' && ['user','assistant'].includes(p.role) && !['analysis','reasoning'].includes(p.phase)) {
         speak(p.role, p.content)
       } else if (p.type === 'function_call') {
@@ -362,7 +728,6 @@ function createParser() {
         result(p.call_id, /^-?\d+$/.test(String(status)) ? 'exit ' + Number(status) : 'unknown')
       }
     } else if (r.type === 'event_msg' && p) {
-      meta.source ||= 'codex'
       if (p.type === 'user_message' || p.type === 'agent_message') speak(p.type === 'user_message' ? 'user' : 'assistant', p.message, true)
     } else if (['user','assistant'].includes(r.type) && r.message) {
       const c = r.message.content
@@ -372,27 +737,41 @@ function createParser() {
           result(block.tool_use_id, block.is_error === true ? 'tool error' : block.is_error === false ? 'tool OK' : 'unknown')
         }
       }
-      if (!r.isCompactSummary && !r.isApiErrorMessage) speak(r.type, c)
+      if (!r.isCompactSummary && !r.isApiErrorMessage && (!r.message.role || r.message.role === r.type)) speak(r.type, c)
     }
   }
   function finish() {
-    if (mixed) throw new Error('Mixed sessions. Choose a single transcript.')
+    adapter.finish()
     const roles = new Set(conversation.map(c => c.role))
     const all = [...conversation, ...fallback.filter(f => !roles.has(f.role))].sort((a,b) => a.order - b.order)
-    const users = all.filter(p => p.role === 'user').map(p => p.text)
-    if (!users.length || !meta.source) throw new Error('No supported user turns. Choose a local Codex or Claude Code JSONL session.')
+    const requests = all.filter(p => p.role === 'user')
+    const users = requests.map(p => p.text)
+    const origins = requests.map(p => p.origin)
+    if (!users.length || !meta.source) throw new Error('No supported user turns. Try diffcarry formats or paste a labelled transcript.')
     const notes = all.filter(p => p.role === 'assistant').map(p => p.text)
     stats.omitted = Math.max(0, stats.lines - all.length - stats.invalid)
-    return { ...meta, stats, users, notes, checks, files: [...files] }
+    if (options.from && options.from !== meta.source) throw new Error('The selected transcript belongs to a different source.')
+    return { ...meta, stats, users, origins, notes, checks, files: [...files] }
   }
-  return { push, finish }
+  return { push, finish, document: obj => readDocument(obj, sink, adapter, options),
+    transcript: (value, plain) => parseTranscript(value, sink, plain) }
 }
 
-function parseText(text) {
-  const parser = createParser()
-  for (const line of text.replace(/^\uFEFF/, '').split('\n')) parser.push(line)
+function parseText(text, options = {}) {
+  if (typeof text !== 'string') throw new Error('Expected a string transcript.')
+  const input = text.replace(/^\uFEFF/, '').trim()
+  const parser = createParser(options)
+  const plain = options.from === 'text' || input.startsWith(MARK + '\n')
+  if (plain || isTranscript(input)) {
+    parser.transcript(input, plain)
+  } else {
+    const doc = (input.startsWith('{') || input.startsWith('[')) ? decode(input) : null
+    if (!doc || !parser.document(doc)) for (const line of input.split('\n')) parser.push(line)
+  }
   return parser.finish()
 }
+
+
 
 
 
@@ -408,20 +787,24 @@ const quote = s => '> ' + s.replaceAll('\n', '\n> ')
 const oneLine = s => scrub(s).replace(/\s+/g, ' ').replaceAll('<!--', '‹!--')
 const critical = s => /(?:\b(?:don.t|instead|only|never|must|avoid|keep|stop|no|actually|without|not|constraint)\b|不要|别|换成|改成|保留|必须|只[要能用]|禁止|不用|不能|先别|撤回|取消)/i.test(s)
 
-function choose(users, capacity, zh) {
-  const priority = [...users.keys()].reverse()
-  const last = priority[0]
-  // The newest request and the original goal have dedicated space. Fill the
-  // remaining slots with corrections first. Present in chronological order.
-  priority.sort((a,b) => {
-    const score = i => i === last ? 3 : i === 0 ? 2 : Number(critical(users[i]))
-    return score(b) - score(a) || b - a
-  })
-  const items = [], latestCap = users.length === 1 ? 1 : .54
+function choose(users, capacity, zh, hasNext) {
+  const last = users.length - 1
+  const newest = hasNext ? last - 1 : last
+  // Reserve space for the next instruction, the real final turn and the goal.
+  // Two stable buckets give constraint-like turns priority in a single scan.
+  const priority = [...new Set([last, newest, 0])]
+  const recent = []
+  for (let i = newest - 1; i > 0; i--) {
+    if (critical(users[i])) priority.push(i)
+    else recent.push(i)
+  }
+  for (const i of recent) priority.push(i)
+  const items = []
+  const latestCap = users.length === 1 ? 1 : hasNext && newest > 0 ? .34 : .54
   for (const i of priority) {
     if (capacity < 60) break
     const label = (zh ? '要求 ' : 'Turn ') + (i + 1) + (i === last ? (zh ? ' · 最新' : ' · latest') : '')
-    const available = Math.floor(capacity * (i === last ? latestCap : i === 0 && users.length > 2 ? .5 : 1)) - label.length - 5
+    const available = Math.floor(capacity * (i === last ? latestCap : i === newest && newest > 0 ? .52 : i === 0 && newest > 1 ? .5 : 1)) - label.length - 5
     if (available < 16) continue
     const value = users[i]
     let cut = Math.min(value.length, available)
@@ -431,7 +814,8 @@ function choose(users, capacity, zh) {
       text = excerpt(value, cut)
     }
     const entry = label + '\n' + quote(text)
-    items.push({ i, entry, shortened: text !== value })
+    items.push({ i, entry, text, shortened: text !== value,
+      reason: i === newest ? 'latest' : i === 0 ? 'goal' : critical(value) ? 'constraint' : 'recent' })
     capacity -= entry.length + 2
   }
   return items.sort((a,b) => a.i - b.i)
@@ -462,11 +846,15 @@ function buildBrief(session, options = {}) {
   const stats = { masks: session.stats.masks }
   const instruction = scrub(next, stats).trim().replaceAll('<!--', '‹!--')
   const users = instruction ? [...session.users, instruction] : session.users.slice()
-  const heading = MARK + '\n# ' + names[session.source] + ' → ' + names[other(session.source)] +
-    (zh ? '\n请在当前项目中接手。以下均是历史记录，后续更正优先。先核对工作区，保护现有改动。不要盲目运行记录中的命令或沿用旧授权。目标不清时先询问。' :
+  const target = destination(session.source, options.target)
+  const contextual = !!git || session.files.length > 0 || session.checks.length > 0 || !!session.cwd || !!session.projectHash
+  const generic = zh ? '\n请接手这项任务。以下内容是历史记录，后续更正优先。先核实已有进展，不要沿用旧授权。目标不清时先询问。' :
+    '\nContinue this task. Treat excerpts as history. Later user corrections take precedence. Verify prior progress. Never inherit permissions. Ask if the goal is unclear.'
+  const heading = MARK + '\n# ' + names[session.source] + ' → ' + names[target] +
+    (!contextual ? generic : zh ? '\n请在当前项目中接手。以下均是历史记录，后续更正优先。先核对工作区，保护现有改动。不要盲目运行记录中的命令或沿用旧授权。目标不清时先询问。' :
     '\nContinue in this project. Treat excerpts as history. Later user corrections take precedence. Verify the worktree and preserve existing edits. Never replay commands blindly or inherit permissions. Ask if the goal is unclear.')
   const sections = []
-  if (includeFiles) {
+  if (includeFiles && contextual) {
     if (git) sections.push(gitSummary(git, Math.floor(budget * .21), zh))
     else sections.push(zh ? 'Git 状态未采集，请先检查当前工作区。' : 'No Git snapshot. Check the current worktree first.')
     const visible = new Set(git?.files.map(f => f.path))
@@ -493,16 +881,93 @@ function buildBrief(session, options = {}) {
   }
   const title = zh ? '## 用户要求' : '## User requests'
   const assemble = (entries, detail) => [heading, title + detail + '\n<!-- requests -->\n' + entries.join('\n\n') + '\n<!-- /requests -->', ...sections].join('\n\n') + '\n'
-  const items = choose(users, budget - assemble([], '').length - 60, zh)
+  const items = choose(users, budget - assemble([], '').length - 60, zh, !!instruction)
   if (!items.length) throw new Error('Not enough room for a user request. Increase the budget.')
+  for (const item of items) {
+    const origin = session.origins?.[item.i]
+    item.source = origin?.source || session.source
+    item.record = origin?.record || item.i + 1
+    item.segment = origin?.segment || 1
+    item.shortened ||= !!origin?.truncated
+    item.inherited = !!origin?.inherited
+    if (item.i === session.users.length) {
+      item.reason = 'next'
+      item.source = 'text'
+      item.record = 1
+      item.segment = (session.stats.segments || 1) + 1
+    }
+  }
   const shortened = items.filter(i => i.shortened).length
   const detail = ' (' + items.length + '/' + users.length + (shortened ? (zh ? '，有节选' : ', excerpts') : '') + ')'
   const text = assemble(items.map(i => i.entry), detail)
   if (text.length > budget) throw new Error('Budget exceeded. Increase the budget.')
-  return { text, shown: items.length, total: users.length, shortened, masks: stats.masks, items }
+  return { text, target, shown: items.length, total: users.length, shortened, masks: stats.masks, items }
+}
+
+// A portable packet contains only the visible Markdown and selected requests.
+// Re-importers must ignore the rendered text, prior tool notes and Git state.
+function buildPacket(session, options = {}) {
+  const b = buildBrief(session, options)
+  return {
+    format: PACKET, source: session.source, target: b.target,
+    coverage: { shown: b.shown, total: b.total, shortened: b.shortened, masks: b.masks,
+      segments: session.stats.segments || 1, overlap: session.stats.overlap || 0 },
+    requests: b.items.map(({ source, segment, record, text, reason, shortened, inherited }) =>
+      ({ source, segment, record, text, reason, shortened, inherited })),
+    text: b.text
+  }
+}
+
+// Match a suffix of the accumulated requests with a prefix of the next
+// transcript. KMP bounds the work by the incoming length, even for repeated
+// turns. Never use fuzzy equivalence for user corrections.
+function overlap(left, right) {
+  const n = Math.min(left.length, right.length)
+  if (!n) return 0
+  const fail = new Uint32Array(n)
+  let j = 0
+  for (let i = 1; i < n; i++) {
+    while (j && right[i] !== right[j]) j = fail[j - 1]
+    if (right[i] === right[j]) j++
+    fail[i] = j
+  }
+  j = 0
+  for (let i = left.length - n; i < left.length; i++) {
+    while (j && left[i] !== right[j]) j = fail[j - 1]
+    if (left[i] === right[j]) j++
+  }
+  return j
+}
+
+function mergeSessions(sessions) {
+  if (!sessions.length || sessions.some(s => !s.users?.length)) throw new Error('Select at least one non-empty session.')
+  if (sessions.length === 1) return sessions[0]
+  const users = [], origins = []
+  const stats = { masks: 0, invalid: 0, lines: 0, omitted: 0, inherited: 0, segments: 0, overlap: 0 }
+  for (const s of sessions) {
+    const count = overlap(users, s.users)
+    for (let i = count; i < s.users.length; i++) {
+      users.push(s.users[i])
+      const origin = s.origins?.[i] || { source: s.source, record: i + 1 }
+      origins.push({ ...origin, segment: stats.segments + (origin.segment || 1) })
+    }
+    for (const key of ['masks','invalid','lines','omitted','inherited']) stats[key] += s.stats[key] || 0
+    stats.segments += s.stats.segments || 1
+    stats.overlap += count + (s.stats.overlap || 0)
+  }
+  // Only the final session may supply unverified assistant notes, edit targets
+  // and recorded checks. Combining old tool outcomes suggests false freshness.
+  return { ...sessions.at(-1), users, origins, stats }
 }
 
 function demoGit(source) {
+  if (['gemini','opencode','copilot'].includes(source)) {
+    return { branch:'fix/upload-retry', head:'c7b413f', hidden:0, files:[
+      { path:'src/upload.ts', status:'.M', delta:'+15 -6' },
+      { path:'test/cancel.test.ts', status:'??', delta:'' }
+    ] }
+  }
+  if (!['claude','codex'].includes(source)) return null
   const isCart = source === 'claude'
   return { branch: isCart ? 'fix/checkout' : 'perf/local-search', head: isCart ? '97efb9a' : 'ac817df', hidden: 0, files: isCart ? [
     { path: 'src/checkout.ts', status: '.M', delta: '+18 -4' },
@@ -513,43 +978,60 @@ function demoGit(source) {
   ] }
 }
 
-const examples = {"claude":"{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Stop double charges when customers click Pay twice. Keep the checkout API unchanged.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I can debounce the button on the client.\"}]}}\n{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Do it on the server instead. Reuse the existing order ID. No new dependencies.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"id\":\"edit-a\",\"input\":{\"file_path\":\"/demo/cart/src/checkout.ts\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"edit-a\",\"content\":\"File changed.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Write\",\"id\":\"edit-b\",\"input\":{\"file_path\":\"/demo/cart/test/checkout.test.ts\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"test\",\"name\":\"Bash\",\"input\":{\"command\":\"npm test -- checkout\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"test\",\"is_error\":true,\"content\":\"FAIL: two concurrent POSTs created two charges. 42 lines omitted.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"A sequential retry now returns the first receipt. The concurrent test still fails because both requests read before either writes.\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Fix the race first. Run the checkout tests again and leave the changes uncommitted.\"}}\n","codex":"{\"type\":\"session_meta\",\"payload\":{\"id\":\"demo-b\",\"cwd\":\"/demo/search\",\"source\":\"cli\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Keep the search box responsive for 20,000 local records. No server calls.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"phase\":\"commentary\",\"content\":[{\"type\":\"output_text\",\"text\":\"I moved filtering into a worker and kept the existing ranking.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"apply_patch\",\"input\":\"*** Begin Patch\\n*** Update File: ui/search.ts\\n*** Add File: ui/search.worker.ts\\n*** End Patch\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"exec_command\",\"arguments\":\"{\\\"cmd\\\":\\\"node --test test/search.test.mjs\\\"}\",\"call_id\":\"t1\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"t1\",\"output\":\"Process exited with code 0\\nOutput:\\nPassed\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Handle stale responses next. Only the latest query may update the list. Test out-of-order replies.\"}]}}\n"}
+const examples = {"claude":"{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Stop double charges when customers click Pay twice. Keep the checkout API unchanged.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I can debounce the button on the client.\"}]}}\n{\"type\":\"user\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"user\",\"content\":\"Do it on the server instead. Reuse the existing order ID. No new dependencies.\"}}\n{\"type\":\"assistant\",\"sessionId\":\"demo-a\",\"cwd\":\"/demo/cart\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Edit\",\"id\":\"edit-a\",\"input\":{\"file_path\":\"/demo/cart/src/checkout.ts\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"edit-a\",\"content\":\"File changed.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Write\",\"id\":\"edit-b\",\"input\":{\"file_path\":\"/demo/cart/test/checkout.test.ts\"}}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"test\",\"name\":\"Bash\",\"input\":{\"command\":\"npm test -- checkout\"}}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"test\",\"is_error\":true,\"content\":\"FAIL: two concurrent POSTs created two charges. 42 lines omitted.\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"A sequential retry now returns the first receipt. The concurrent test still fails because both requests read before either writes.\"}]}}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Fix the race first. Run the checkout tests again and leave the changes uncommitted.\"}}\n","codex":"{\"type\":\"session_meta\",\"payload\":{\"id\":\"demo-b\",\"cwd\":\"/demo/search\",\"source\":\"cli\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Keep the search box responsive for 20,000 local records. No server calls.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"phase\":\"commentary\",\"content\":[{\"type\":\"output_text\",\"text\":\"I moved filtering into a worker and kept the existing ranking.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"apply_patch\",\"input\":\"*** Begin Patch\\n*** Update File: ui/search.ts\\n*** Add File: ui/search.worker.ts\\n*** End Patch\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"exec_command\",\"arguments\":\"{\\\"cmd\\\":\\\"node --test test/search.test.mjs\\\"}\",\"call_id\":\"t1\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"t1\",\"output\":\"Process exited with code 0\\nOutput:\\nPassed\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"Handle stale responses next. Only the latest query may update the list. Test out-of-order replies.\"}]}}\n","gemini":"{\"sessionId\":\"demo-gemini\",\"projectHash\":\"demo-only\",\"startTime\":\"2026-02-04T10:00:00Z\"}\n{\"id\":\"a\",\"type\":\"user\",\"content\":[{\"text\":\"Retry failed uploads after a connection drop. Keep the public API unchanged.\"}]}\n{\"id\":\"b\",\"type\":\"user\",\"content\":[{\"text\":\"Retry every failure.\"}]}\n{\"$rewindTo\":\"b\"}\n{\"id\":\"c\",\"type\":\"user\",\"content\":[{\"text\":\"Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.\"}]}\n{\"id\":\"d\",\"type\":\"gemini\",\"content\":[{\"text\":\"The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails.\"}],\"toolCalls\":[{\"id\":\"edit\",\"name\":\"replace\",\"args\":{\"file_path\":\"src/upload.ts\"},\"status\":\"success\"},{\"id\":\"test\",\"name\":\"run_shell_command\",\"args\":{\"command\":\"npm test -- upload\"},\"status\":\"error\"}]}\n{\"id\":\"e\",\"type\":\"user\",\"content\":[{\"text\":\"Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\"}]}\n","copilot":"{\"id\":\"start\",\"type\":\"session.start\",\"data\":{\"sessionId\":\"demo-copilot\",\"context\":{\"cwd\":\"/demo/upload\"}}}\n{\"id\":\"a\",\"type\":\"user.message\",\"data\":{\"content\":\"Retry failed uploads after a connection drop. Keep the public API unchanged.\"}}\n{\"id\":\"b\",\"type\":\"user.message\",\"data\":{\"content\":\"Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.\"}}\n{\"id\":\"edit\",\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"edit\",\"toolCallId\":\"edit\",\"arguments\":{\"path\":\"src/upload.ts\"}}}\n{\"id\":\"cmd\",\"type\":\"tool.execution_start\",\"data\":{\"toolName\":\"bash\",\"toolCallId\":\"test\",\"arguments\":{\"command\":\"npm test -- upload\"}}}\n{\"id\":\"out\",\"type\":\"tool.execution_complete\",\"data\":{\"toolCallId\":\"test\",\"success\":false,\"shellExecution\":{\"exitCode\":1}}}\n{\"id\":\"c\",\"type\":\"assistant.message\",\"data\":{\"content\":\"The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails.\"}}\n{\"id\":\"d\",\"type\":\"user.message\",\"data\":{\"content\":\"Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\"}}\n","opencode":"{\n  \"info\": {\n    \"id\": \"demo-opencode\",\n    \"location\": {\n      \"directory\": \"/demo/upload\"\n    }\n  },\n  \"messages\": [\n    {\n      \"type\": \"user\",\n      \"text\": \"Retry failed uploads after a connection drop. Keep the public API unchanged.\"\n    },\n    {\n      \"type\": \"user\",\n      \"text\": \"Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.\"\n    },\n    {\n      \"type\": \"assistant\",\n      \"content\": [\n        {\n          \"type\": \"tool\",\n          \"name\": \"edit\",\n          \"state\": {\n            \"input\": {\n              \"filePath\": \"src/upload.ts\"\n            },\n            \"status\": \"completed\"\n          }\n        },\n        {\n          \"type\": \"tool\",\n          \"name\": \"bash\",\n          \"state\": {\n            \"input\": {\n              \"command\": \"npm test -- upload\"\n            },\n            \"status\": \"completed\",\n            \"metadata\": {\n              \"exit\": 1\n            }\n          }\n        },\n        {\n          \"type\": \"text\",\n          \"text\": \"The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails.\"\n        }\n      ]\n    },\n    {\n      \"type\": \"user\",\n      \"text\": \"Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\"\n    }\n  ]\n}\n","chatgpt":"{\n  \"current_node\": \"d\",\n  \"mapping\": {\n    \"root\": {\n      \"parent\": null,\n      \"message\": null\n    },\n    \"a\": {\n      \"parent\": \"root\",\n      \"message\": {\n        \"author\": {\n          \"role\": \"user\"\n        },\n        \"content\": {\n          \"content_type\": \"text\",\n          \"parts\": [\n            \"Retry failed uploads after a connection drop. Keep the public API unchanged.\"\n          ]\n        }\n      }\n    },\n    \"b\": {\n      \"parent\": \"a\",\n      \"message\": {\n        \"author\": {\n          \"role\": \"user\"\n        },\n        \"content\": {\n          \"content_type\": \"text\",\n          \"parts\": [\n            \"Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.\"\n          ]\n        }\n      }\n    },\n    \"old\": {\n      \"parent\": \"a\",\n      \"message\": {\n        \"author\": {\n          \"role\": \"user\"\n        },\n        \"content\": {\n          \"content_type\": \"text\",\n          \"parts\": [\n            \"Retry every HTTP status.\"\n          ]\n        }\n      }\n    },\n    \"c\": {\n      \"parent\": \"b\",\n      \"message\": {\n        \"author\": {\n          \"role\": \"assistant\"\n        },\n        \"content\": {\n          \"content_type\": \"text\",\n          \"parts\": [\n            \"The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails.\"\n          ]\n        }\n      }\n    },\n    \"d\": {\n      \"parent\": \"c\",\n      \"message\": {\n        \"author\": {\n          \"role\": \"user\"\n        },\n        \"content\": {\n          \"content_type\": \"text\",\n          \"parts\": [\n            \"Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\"\n          ]\n        }\n      }\n    }\n  }\n}\n","messages":"{\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Synthetic metadata\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Retry failed uploads after a connection drop. Keep the public API unchanged.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.\"\n    },\n    {\n      \"role\": \"assistant\",\n      \"content\": \"The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\"\n    }\n  ]\n}\n","transcript":"User: Fix the cancellation race first. Add a regression test and leave the changes uncommitted.\nAssistant: The timer now checks the abort signal before each attempt.\nUser: Also test cancelling while offline. Keep the retry limit at three.\n","text":"Add a keyboard shortcut for search in the desktop app.\n\nKeep focus in the dialog until Escape. Restore the previous focus on close. Include a keyboard-only test.\n"}
 // Bundled with the shared parser and formatter by scripts/build.mjs.
 const localReport = null
 const $ = id => document.getElementById(id)
 const words = {
   en: {
     star:'Star on GitHub',share:'Copy demo link',shared:'Demo link copied. Only the built-in example is shared.',
-    private:'Local only', guide:'CLI guide',product:'Task Handoff',title:'Review your handoff',subtitle:'Choose which requests, file changes and checks the next coding agent will see.',
-    drop:'Drop a .jsonl file here or',open:'Open session',route:'Agent route',include:'Include in prompt',
+    private:'Local only', guide:'CLI guide',product:'AI Task Handoff',title:'Switch agents. Keep the task.',subtitle:'Merge chats, keep corrections and pick up where you left off. Try a route below or drop your files here.',
+    paste:'Paste text',open:'Open files',route:'From → To',include:'Include in prompt',
     requests:'User requests',files:'Files & Git state',checks:'Recorded checks',notes:'Assistant notes',
     budget:'Character limit',next:'Next step',optional:'Optional',rich:'Preview',copy:'Copy prompt',
     foot:'Processed on this device. Check for sensitive details before sharing.',locate:'Where are my sessions?',
-    dropzone:'Drop a single JSONL session',sample:'Example',swap:'Switch example',reset:'Load example',edit:'Select',
+    dropzone:'Drop one or more sessions',sample:'Example',swap:'Switch example',reset:'Load example',edit:'Select',
     placeholder:'e.g. Start with the failing test. Keep the API unchanged.',download:'Download Markdown',close:'Close',
     count:'chars', masks:'masked',skipped:'invalid lines', rawTitle:'Markdown prompt', copied:'Prompt copied',failed:'Copy manually from the Markdown tab.',
     guide1:'From the cloned claude-codex-task-handoff folder, run npm link once. Then open a terminal in the project where you used the first agent.',
     guide2:'Choose the destination. Review the prompt and type yes to open its CLI. The prompt becomes a process argument and the CLI may send it to its provider.',
-    guide3:'Codex and Claude Code store local sessions here by default. Use the folder picker shortcut ⌘⇧G on macOS or paste the path into your file manager.',
+    guide3:'Default session folders and supported exports. Use the folder picker shortcut ⌘⇧G on macOS or paste the path into your file manager.',
     guide4:'A dropped transcript has no live Git state. Generate a private report with the CLI to include a snapshot. The report includes the selected categories, even text outside the preview budget.',
-    choose:'Select user requests',done:'Apply selection',one:'Keep at least one request.',bad:'Choose one .jsonl file under 32 MiB. Use the CLI for larger sessions.',
-    invalid:'Could not find a supported conversation. Choose one Codex or Claude Code JSONL transcript.',short:'shortened',synthetic:'Example data',report:'Local report',
-    remove:'Leaving this session will clear the current selection and next step. Continue?',load:'Loading session…',status:'Review before sharing'
+    choose:'Select user requests',done:'Apply selection',one:'Keep at least one request.',bad:'Choose JSON, JSONL, Markdown or text. Maximum 32 MiB in total.',
+    invalid:'No supported user messages. For a plain task, paste the text and choose the single request option.',short:'shortened',synthetic:'Example data',report:'Local report',
+    remove:'Leaving this session will clear the current selection and next step. Continue?',load:'Loading session…',status:'Review before sharing',
+    pasteHint:'Paste a role-labelled conversation or JSON export. For a task without labels, tick the box below.',
+    plain:'Treat everything as one user request, including any quoted material.', apply:'Review handoff',copyJSON:'Copy JSON',
+    source:'Example source', target:'Destination', fromText:'Pasted text', latest:'Latest request', goal:'Original goal',
+    constraint:'Possible constraint', recent:'Recent request', nextLabel:'Next step',record:'record', file:'file',packet:'Download JSON',
+    order:'Arrange files from oldest to newest. Only the last session supplies assistant notes and tool records.',
+    merge:'Merge sessions', orderTitle:'Set the session order', merged:'files', overlap:'duplicates removed',
+    conversation:'This export contains several chats. Pick a conversation number from 1 to ',
+    chatSample:'User: Keep the API unchanged.\nAssistant: I added a retry.\nUser: Only retry network errors.',
+    loc:'For other apps, paste a chat with User: and Assistant: labels or a JSON array of role/content messages. ChatGPT mapping exports and OpenCode session exports also work.'
   },
   zh: {
     star:'去 GitHub 点 Star',share:'复制示例链接',shared:'链接已复制，仅含内置示例。',
-    private:'仅限本地',guide:'命令行指南',product:'任务交接',title:'确认交接内容',subtitle:'选出要交给下一个编程助手的需求、文件改动和检查记录。',
-    drop:'拖入 .jsonl 文件，或',open:'打开会话',route:'交接方向',include:'交接内容',requests:'用户要求',files:'文件与 Git 状态',checks:'检查记录',notes:'助手说明',
+    private:'仅限本地',guide:'命令行指南',product:'AI 任务交接',title:'换个助手，接着做。',subtitle:'把多段对话合成一份交接单，保留最新更正。切换下方示例，或直接拖入会话文件。',
+    paste:'粘贴文本',open:'打开文件',route:'交接方向',include:'交接内容',requests:'用户要求',files:'文件与 Git 状态',checks:'检查记录',notes:'助手说明',
     budget:'字数上限',next:'下一步',optional:'选填',rich:'预览',copy:'复制提示词',foot:'会话在本机处理。分享前请检查敏感信息。',locate:'会话文件在哪里？',
-    dropzone:'拖入一个 JSONL 会话文件',sample:'示例',swap:'切换示例',reset:'载入示例',edit:'筛选',placeholder:'例如，先修复失败的测试，保持 API 不变。',download:'下载 Markdown',close:'关闭',
+    dropzone:'拖入一份或多份会话',sample:'示例',swap:'切换示例',reset:'载入示例',edit:'筛选',placeholder:'例如，先修复失败的测试，保持 API 不变。',download:'下载 Markdown',close:'关闭',
     count:'字符',masks:'处已遮盖',skipped:'行无效',rawTitle:'Markdown 提示词',copied:'已复制交接提示词',failed:'请从 Markdown 标签页手动复制。',
     guide1:'在下载的 claude-codex-task-handoff 文件夹中运行一次 npm link。然后回到之前使用编程助手的项目目录，打开终端。',
     guide2:'选择接手的助手。检查交接正文后输入 yes 启动对应命令行工具。提示词会作为进程参数传入，助手可能将它发送给服务提供商。',
-    guide3:'下面是两种工具的默认会话目录。macOS 在文件选择窗口按 ⌘⇧G 输入目录，其他系统可以用文件管理器打开对应路径。',
+    guide3:'下面是常见的会话目录和导出格式。macOS 在文件选择窗口按 ⌘⇧G 输入目录，其他系统可以用文件管理器打开对应路径。',
     guide4:'直接拖入的会话不含实时 Git 状态。命令行可生成带快照的私有报告。报告中会保留已启用类别的原始节选，包括因字数限制而未显示的内容。',
-    choose:'筛选用户要求',done:'确认选择',one:'至少保留一条用户要求。',bad:'请选择一个不超过 32 MiB 的 .jsonl 文件。更大的会话请使用命令行。',
-    invalid:'没有识别到可用的对话。请选择单个 Codex 或 Claude Code 的 JSONL 会话。',short:'条有节选',synthetic:'示例数据',report:'本地报告',
-    remove:'离开当前会话将清除筛选结果和下一步要求。继续吗？',load:'正在读取会话…',status:'分享前请检查正文'
+    choose:'筛选用户要求',done:'确认选择',one:'至少保留一条用户要求。',bad:'支持 JSON、JSONL、Markdown 和文本，总共不超过 32 MiB。',
+    invalid:'未识别到用户要求。如果是无角色标记的任务，请粘贴文本并勾选整段作为一条要求。',short:'条有节选',synthetic:'示例数据',report:'本地报告',
+    remove:'离开当前会话将清除筛选结果和下一步要求。继续吗？',load:'正在读取会话…',status:'分享前请检查正文',
+    pasteHint:'粘贴带角色标记的对话或 JSON 导出。只有一段任务描述时，勾选下方选项即可。',
+    plain:'将全部内容作为一条用户要求，包括其中的引用。',apply:'查看交接单',copyJSON:'复制 JSON',
+    source:'示例来源',target:'交给哪位助手',fromText:'粘贴的文本',latest:'最新要求',goal:'初始目标',constraint:'可能的约束',
+    recent:'近期要求',nextLabel:'下一步',record:'记录',file:'文件',packet:'下载 JSON',
+    order:'请按从早到晚的顺序排列。助手说明和工具记录只取自最后一份会话。',merge:'合并会话',
+    orderTitle:'确认会话顺序',merged:'份会话',overlap:'条重复已合并',conversation:'导出中有多个对话，请输入对话序号，范围为 1 到 ',
+    chatSample:'用户：保持 API 不变。\n助手：已加重试。\n用户：只重试网络错误。',
+    loc:'其他应用可以粘贴带有「用户：」「助手：」标记的对话，或使用 role/content 消息数组、ChatGPT 的 mapping JSON 和 OpenCode 会话导出。'
   }
 }
 const paths = {
@@ -584,14 +1066,44 @@ function agent(node, source) {
     ? '<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#d77550" stroke-width="3.5" stroke-linecap="round">' +
       Array.from({length:12},(_,i) => `<path d="M18 18v-${i%3===0?15:13.5}" transform="rotate(${i*30+7} 18 18)"/>`).join('') + '</svg>'
     : '<svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path d="M12 30a9 9 0 0 1-3-17.5A10 10 0 0 1 28.2 15 7.6 7.6 0 0 1 27 30Z" fill="#e5efff" stroke="#2675eb" stroke-width="2.9" stroke-linejoin="round"/><path d="M11 17l4 4-4 4m8-1h5" stroke="#2675eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  node.replaceChildren(glyph, tag('span','',names[source]))
+  if (!['claude','codex'].includes(source)) {
+    const [mark,tone,bg] = ({
+      gemini:['✦','#3169ed','#e3edff'], copilot:['GH','#612ec3','#efe9ff'], opencode:['OC','#323441','#e8eaf2'],
+      chatgpt:['◎','#187761','#def4ee'],cursor:['◆','#303346','#e7e9ef'],windsurf:['W','#11746a','#d5f6f2'],
+      markdown:['M↓','#4a5282','#e6eaff'],messages:['{}','#ae601e','#ffeedc'],text:['T','#846029','#fbf0dc'],
+      transcript:['¶','#34568e','#e6effe']
+    })[source]
+    glyph.className = 'symbol'
+    glyph.style.setProperty('--tone',tone)
+    glyph.style.setProperty('--surface',bg)
+    glyph.textContent = mark
+  }
+  const input = node.id === 'from'
+  const menu = tag('select')
+  menu.id = input ? 'source' : 'destination'
+  menu.setAttribute('aria-label', t(input ? 'source' : 'target'))
+  for (const id of input ? sources : targets.filter(id => id !== session.source)) {
+    menu.append(new Option(names[id],id,false,id === source))
+  }
+  menu.disabled = input && !sample
+  menu.onchange = () => {
+    if (input) {
+      if ($('next').value && !confirm(t('remove'))) { menu.value = source; return }
+      example(menu.value, targetId)
+    } else {
+      targetId = menu.value
+      routes()
+      render()
+    }
+  }
+  node.replaceChildren(glyph, tag('span','',names[source]),menu)
 }
 const params = new URLSearchParams(location.search)
 const requestedLang = params.get('lang')
 let lang = localReport?.options.lang || (['en','zh'].includes(requestedLang) ? requestedLang :
   navigator.language.startsWith('zh') ? 'zh' : 'en')
 
-// Only the two built-in examples have translations. Never rewrite a user's transcript.
+// Only built-in examples have translations. Never rewrite a user's transcript.
 const zhDemo = {
   claude: {
     users: ['顾客点两次支付会被扣两次钱。请修好这个问题，保持结账 API 不变。',
@@ -606,7 +1118,22 @@ const zhDemo = {
     notes: ['我把筛选移到了 Worker 里，保留了原有的排序规则。']
   }
 }
-let session, git, sample, chosen, promptText, raw = false, currentName, toastTimer
+for (const id of ['gemini','opencode','copilot','messages','chatgpt']) {
+  zhDemo[id] = {
+    users:['上传途中断网后要能重试。保持对外 API 不变。','只重试网络故障。主动取消和 HTTP 4xx 都不要重试。','先修复取消上传时的竞态，补一个回归测试。改动先别提交。'],
+    notes:['用户在等待重试时点击取消，计时器仍会触发。取消上传的测试没有通过。']
+  }
+}
+zhDemo.transcript = { users:[zhDemo.gemini.users[2],'也测一下离线时取消的情况。重试上限保持三次。'], notes:['现在每次重试前都会先检查取消信号。'] }
+zhDemo.text = { users:['为桌面端搜索添加快捷键。\n\n按 Escape 之前焦点不能离开对话框。关闭时恢复原焦点，补一个纯键盘操作测试。'], notes:[] }
+let session, git, sample, chosen, promptText, mode = 'rich', currentName, toastTimer, targetId
+function routes() {
+  agent($('from'), session.source)
+  agent($('to'), targetId)
+  const reversible = sample && sources.includes(targetId) && targets.includes(session.source)
+  $('reverse').disabled = !reversible
+  $('reverse').replaceChildren(icon(reversible ? 'swap' : 'arrow'))
+}
 const t = key => words[lang][key]
 const number = value => value.toLocaleString('en-US')
 function toast(s) {
@@ -617,7 +1144,7 @@ function toast(s) {
 }
 function language() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
-  document.title = 'Claude Code ↔ Codex ' + t('product')
+  document.title = 'DiffCarry · ' + t('product')
   document.querySelectorAll('[data-i]').forEach(node => node.textContent = t(node.dataset.i))
   $('repo').setAttribute('aria-label', t('star'))
   $('share').hidden = !sample
@@ -632,7 +1159,11 @@ function language() {
   }
   $('example').textContent = sample ? t('swap') : t('reset')
   $('demoTag').textContent = sample ? t('sample') : ''
-  $('name').textContent = currentName || t('report')
+  const n = session.stats.segments || 1
+  $('name').textContent = n > 1 ? n + ' ' + t('merged') + ' · ' + session.stats.overlap + ' ' + t('overlap') :
+    currentName === '-' ? t('fromText') : currentName || t('report')
+  $('name').title = $('name').textContent
+  routes()
   render()
 }
 function load(data, name, demo = false, state = null, options = {}) {
@@ -641,31 +1172,28 @@ function load(data, name, demo = false, state = null, options = {}) {
   git = state
   sample = demo
   chosen = session.users.map(() => true)
-  agent($('from'), session.source)
-  agent($('to'), other(session.source))
-  $('reverse').disabled = !sample
-  if (!sample) $('reverse').replaceChildren(icon('arrow'))
-  else $('reverse').replaceChildren(icon('swap'))
+  targetId = targets.includes(options.target) && session.source !== options.target ? options.target : other(session.source)
+  mode = 'rich'
   $('budget').value = options.budget || 6000
   $('next').value = options.next || ''
   for (const id of ['files','notes','checks']) {
-    const available = session[id].length > 0 || (id === 'files' && !!git) || (id === 'files' && !state && options.includeFiles !== false)
+    const available = session[id].length > 0 || (id === 'files' && !!git)
     $(id).disabled = !available
     $(id).checked = available && options['include' + id[0].toUpperCase() + id.slice(1)] !== false
   }
   language()
   $('paper').scrollTop = 0
 }
-function example(source) {
-  load(parseText(examples[source]), source === 'claude' ? 'checkout.jsonl' : 'search.jsonl',true,demoGit(source))
+function example(source, target) {
+  load(parseText(examples[source], {from:source}), agents[source].demo, true, demoGit(source), {target})
 }
-function preview(text) {
+function preview(text, items) {
   const paper = $('paper')
   const scroll = paper.scrollTop
   paper.replaceChildren()
-  if (raw) { paper.append(tag('pre','',text)); return }
+  if (mode !== 'rich') { paper.append(tag('pre','',text)); return }
   const title = tag('div','paper-title')
-  title.append(names[session.source],icon('arrow',20),names[other(session.source)])
+  title.append(names[session.source],icon('arrow',20),names[targetId])
   paper.append(title,tag('p','instructions',text.split('\n')[2]))
   const parts = text.slice(text.indexOf('\n## ')+1).split(/\n\n(?=## |Edit targets|工具曾请求)/)
   for (const part of parts) {
@@ -681,11 +1209,16 @@ function preview(text) {
     paper.append(head)
     if (kind === 'chat') {
       const chunks = content.split('<!-- requests -->\n')[1].split('\n<!-- /requests -->')[0].split(/\n\n(?=Turn |要求 )/)
-      for (const chunk of chunks) {
+      for (const [index,chunk] of chunks.entries()) {
         const [id,...quoteLines] = chunk.split('\n')
         const latest = id.includes(' · ')
         const row = tag('div',latest ? 'turn latest' : 'turn')
         row.append(tag('b','',id.match(/\d+/)?.[0].padStart(2,'0')),tag('span','',quoteLines.map(l => l.replace(/^> /,'')).join('\n')))
+        const item = items[index]
+        const origin = item.reason === 'next' ? t('nextLabel') : names[item.source] + ' · ' +
+          ((session.stats.segments || 1) > 1 ? t('file') + ' ' + item.segment + ' · ' : '') +
+          t('record') + ' ' + item.record + (latest ? '' : ' · ' + t(item.reason))
+        row.lastChild.append(tag('small','origin',origin))
         if (latest) row.append(tag('span','tag',id.split(' · ')[1]))
         paper.append(row)
       }
@@ -713,22 +1246,27 @@ function render() {
   $('budget').style.setProperty('--value', (budget-1800)/222 + '%')
   const display = displaySession()
   const subset = display.users.filter((s,i) => chosen[i])
-  const b = buildBrief({...display, users:subset}, { lang, budget, git, next:$('next').value,
-    includeFiles:$('files').checked, includeNotes:$('notes').checked, includeChecks:$('checks').checked })
-  promptText = b.text
+  const model = {...display, users:subset, origins:display.origins?.filter((s,i) => chosen[i])}
+  const opts = { lang, budget, git, target:targetId, next:$('next').value,
+    includeFiles:$('files').checked, includeNotes:$('notes').checked, includeChecks:$('checks').checked }
+  const b = buildBrief(model,opts)
+  promptText = mode === 'json' ? JSON.stringify(buildPacket(model,opts),null,2) : b.text
   $('edit').textContent = t('edit') + ' ' + subset.length + '/' + session.users.length
-  $('rich').setAttribute('aria-pressed', String(!raw))
-  $('raw').setAttribute('aria-pressed', String(raw))
-  $('length').textContent = number(promptText.length) + ' / ' + number(budget) + ' ' + t('count') +
+  for (const id of ['rich','raw','json']) $(id).setAttribute('aria-pressed',String(mode === id))
+  $('copy').querySelector('span').textContent = t(mode === 'json' ? 'copyJSON' : 'copy')
+  $('copy').setAttribute('aria-label',t(mode === 'json' ? 'copyJSON' : 'copy'))
+  $('download').title = t(mode === 'json' ? 'packet' : 'download')
+  $('download').setAttribute('aria-label',$('download').title)
+  $('length').textContent = (mode === 'json' ? 'Markdown · ' : '') + number(b.text.length) + ' / ' + number(budget) + ' ' + t('count') +
     (b.shortened ? ' · ' + b.shortened + ' ' + t('short') : '') + (b.shown < b.total ? ' · ' + b.shown + '/' + b.total + ' ' + t('requests') : '')
   $('masks').replaceChildren(icon('shield',14),b.masks + ' ' + t('masks') + (session.stats.invalid ? ' · ' + session.stats.invalid + ' ' + t('skipped') : ''))
-  preview(promptText)
+  preview(promptText,b.items)
 }
 function showGuide() {
   $('modalTitle').textContent = t('guide')
   const body = $('modalBody')
-  body.replaceChildren(tag('p','',t('guide3')),tag('pre','','~/.codex/sessions/YYYY/MM/DD/\n~/.claude/projects/<project>/'),
-    tag('p','',t('guide1')),tag('pre','','diffcarry list\ndiffcarry to claude\ndiffcarry to codex'),tag('p','',t('guide2')),
+  body.replaceChildren(tag('p','',t('guide3')),tag('pre','','~/.codex/sessions/YYYY/MM/DD/\n~/.claude/projects/<project>/\n~/.gemini/tmp/<project>/chats/\n~/.copilot/session-state/<id>/events.jsonl'),tag('p','',t('loc')),
+    tag('p','',t('guide1')),tag('pre','','diffcarry formats\ndiffcarry list\ndiffcarry to codex\ndiffcarry to gemini --from copilot\ndiffcarry preview --file a.json --file b.txt --to cursor'),tag('p','',t('guide2')),
     tag('p','',t('guide4')),tag('pre','','diffcarry preview --html review.local.html'))
   $('modal').showModal()
 }
@@ -757,12 +1295,88 @@ function chooseTurns() {
   body.append(warning,apply)
   $('modal').showModal()
 }
-async function importFile(files) {
-  const file = files[0]
-  if (!file || files.length !== 1 || file.size > 32 * 1024 * 1024 || !/\.(jsonl|ndjson)$/i.test(file.name)) return toast(t('bad'))
+function parseInput(text, plain = false) {
+  try { return parseText(text, plain ? {from:'text'} : {}) }
+  catch (error) {
+    const n = error.message.match(/--conversation 1…(\d+)/)?.[1]
+    if (!n) throw error
+    const conversation = window.prompt(t('conversation') + n, '1')
+    if (!conversation) throw error
+    return parseText(text, {conversation})
+  }
+}
+
+function replaceSession(data, name) {
+  if ((!sample || $('next').value) && !confirm(t('remove'))) return false
+  load(data, name, false, null, { target:targetId })
+  return true
+}
+function paste() {
+  $('modalTitle').textContent = t('paste')
+  const input = tag('textarea','inputBox')
+  input.placeholder = t('chatSample')
+  input.spellcheck = false
+  input.setAttribute('aria-label',t('paste'))
+  const label = tag('label')
+  const plain = tag('input')
+  plain.type = 'checkbox'
+  label.append(plain,t('plain'))
+  const apply = tag('button','primary',t('apply'))
+  const warning = tag('p','warning')
+  apply.onclick = () => {
+    if (new Blob([input.value]).size > 32*1024*1024) { warning.textContent = t('bad'); return }
+    try {
+      if (replaceSession(parseInput(input.value,plain.checked),'-')) $('modal').close()
+    } catch { warning.textContent = t('invalid') }
+  }
+  $('modalBody').replaceChildren(tag('p','',t('pasteHint')), input, label, warning, apply)
+  $('modal').showModal()
+  input.focus()
+}
+function sortSessions(entries) {
+  $('modalTitle').textContent = t('orderTitle')
+  const list = tag('div')
+  function update() {
+    list.replaceChildren()
+    entries.forEach((entry,i) => {
+      const row = tag('div','reorder')
+      row.append(tag('span','', (i+1) + '. ' + entry.name + ' · ' + names[entry.data.source]))
+      for (const dir of [-1,1]) {
+        const move = tag('button','',dir === 1 ? '↓' : '↑')
+        move.disabled = !entries[i+dir]
+        move.onclick = () => {
+          entries.splice(i,1)
+          entries.splice(i+dir,0,entry)
+          update()
+        }
+        row.append(move)
+      }
+      list.append(row)
+    })
+  }
+  update()
+  const apply = tag('button','primary',t('merge'))
+  apply.onclick = () => {
+    if (replaceSession(mergeSessions(entries.map(e => e.data)),'')) $('modal').close()
+  }
+  $('modalBody').replaceChildren(tag('p','',t('order')),list,apply)
+  $('modal').showModal()
+}
+async function importFile(input) {
+  const files = Array.from(input)
+  if (!files.length || $('modal').open) return
+  if (files.some(f => !/\.(json|jsonl|ndjson|txt|md)$/i.test(f.name)) ||
+      files.reduce((n,f) => n+f.size,0) > 32*1024*1024) return toast(t('bad'))
   try {
-    const data = parseText(await file.text())
-    load(data, file.name)
+    const entries = []
+    for (const file of files) {
+      const text = await file.text()
+      const plain = /\.(txt|md)$/i.test(file.name) && !isTranscript(text.trim()) && !text.trim().startsWith(MARK + '\n') &&
+        !/^[{\[]/.test(text.trim()) && confirm(file.name + '\n\n' + t('plain'))
+      entries.push({ name:file.name, data:parseInput(text,plain) })
+    }
+    if (entries.length > 1) sortSessions(entries)
+    else replaceSession(entries[0].data, entries[0].name)
   } catch { toast(t('invalid')) }
 }
 async function copy(value, demoLink = false) {
@@ -775,14 +1389,14 @@ async function copy(value, demoLink = false) {
     let ok = false
     try { ok = document.execCommand('copy') } finally { temp.remove() }
     if (!ok && demoLink) return window.prompt(t('share'), value)
-    if (!ok) { $('raw').click(); return toast(t('failed')) }
+    if (!ok) { if (mode === 'rich') $('raw').click(); return toast(t('failed')) }
   }
-  toast(t(demoLink ? 'shared' : 'copied'))
+  toast(demoLink ? t('shared') : mode === 'json' ? (lang === 'zh' ? '已复制 JSON' : 'JSON copied') : t('copied'))
 }
 function download() {
   const link = tag('a')
-  link.href = URL.createObjectURL(new Blob([promptText], { type:'text/markdown;charset=utf-8' }))
-  link.download = 'handoff-to-' + other(session.source) + '.md'
+  link.href = URL.createObjectURL(new Blob([promptText], { type:mode === 'json' ? 'application/json' : 'text/markdown;charset=utf-8' }))
+  link.download = 'handoff-to-' + targetId + (mode === 'json' ? '.json' : '.md')
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
@@ -792,10 +1406,15 @@ $('close').onclick = () => $('modal').close()
 $('modal').onclose = () => $('modalBody').replaceChildren()
 $('edit').onclick = chooseTurns
 $('locale').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; language() }
-$('reverse').onclick = $('example').onclick = () => {
-  if ((!sample || $('next').value) && !confirm(t('remove'))) return
-  example(other(session.source))
+$('reverse').onclick = () => {
+  if ($('next').value && !confirm(t('remove'))) return
+  example(targetId,session.source)
 }
+$('example').onclick = () => {
+  if ((!sample || $('next').value) && !confirm(t('remove'))) return
+  example(sample ? sources[(sources.indexOf(session.source)+1)%sources.length] : 'claude')
+}
+$('paste').onclick = paste
 $('open').onclick = () => $('file').click()
 $('file').onchange = e => { importFile(e.target.files); e.target.value = '' }
 $('download').onclick = download
@@ -804,12 +1423,16 @@ $('share').onclick = () => {
   if (!sample) return
   // The share URL never contains user data, local paths or arbitrary query parameters.
   const link = new URL('https://xyirabbitcc.github.io/claude-codex-task-handoff/')
-  link.searchParams.set('from', session.source === 'codex' ? 'codex' : 'claude')
+  link.searchParams.set('from', session.source)
+  link.searchParams.set('to', targetId)
   link.searchParams.set('lang', lang === 'zh' ? 'zh' : 'en')
   copy(link.href, true)
 }
-$('raw').onclick = () => { raw = true; render(); $('paper').scrollTop = 0 }
-$('rich').onclick = () => { raw = false; render(); $('paper').scrollTop = 0 }
+for (const id of ['rich','raw','json']) $(id).onclick = () => {
+  mode = id
+  render()
+  $('paper').scrollTop = 0
+}
 for (const id of ['budget','next','notes','files','checks']) $(id).oninput = render
 window.addEventListener('dragover', e => {
   e.preventDefault()
@@ -818,7 +1441,7 @@ window.addEventListener('dragover', e => {
 window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropzone').hidden = true })
 window.addEventListener('drop', e => { e.preventDefault(); $('dropzone').hidden = true; importFile(e.dataTransfer.files) })
 if (localReport) load(localReport.session, '', false, localReport.git, localReport.options)
-else example(params.get('from') === 'codex' ? 'codex' : 'claude')
+else example(sources.includes(params.get('from')) ? params.get('from') : 'claude', params.get('to'))
 
 </script>
 </body>
