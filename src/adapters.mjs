@@ -257,7 +257,7 @@ export function readDocument(doc, sink, adapter, options) {
   return true
 }
 
-const speaker = /^(?:#{1,4}\s+)?(?:\*\*)?(user|human|assistant|ai|cursor|system|developer|tool|reasoning|analysis|用户|我|助手|系统|工具|开发者|思考|推理)(?:\*\*)?(?:\s*[:：]\s*|\s*$)(.*)$/i
+const speaker = /^(?:#{1,4}\s+)?(?:\*\*)?(user|human|assistant|ai|cursor|system|developer|tool|reasoning|analysis|\u7528\u6237|\u6211|\u52a9\u624b|\u7cfb\u7edf|\u5de5\u5177|\u5f00\u53d1\u8005|\u601d\u8003|\u63a8\u7406)(?:\*\*)?(?:\s*[:\uff1a]\s*|\s*$)(.*)$/i
 export const isTranscript = input => speaker.test(input.split('\n',1)[0])
 export function parseTranscript(text, sink, plain) {
   if (plain) {
@@ -280,8 +280,8 @@ export function parseTranscript(text, sink, plain) {
     if (!match) { if (role) buffer.push(s); continue }
     flush()
     const who = match[1].toLowerCase()
-    role = ['user','human','用户','我'].includes(who) ? 'user' :
-      ['assistant','ai','cursor','助手'].includes(who) ? 'assistant' : null
+    role = ['user','human','\u7528\u6237','\u6211'].includes(who) ? 'user' :
+      ['assistant','ai','cursor','\u52a9\u624b'].includes(who) ? 'assistant' : null
     line = sink.stats.lines
     buffer.push(match[2])
   }

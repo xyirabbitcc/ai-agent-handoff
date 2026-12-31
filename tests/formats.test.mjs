@@ -23,11 +23,11 @@ test('Every declared input/output pair produces a bounded prompt and a portable 
         continue
       }
       count++
-      for (const lang of ['en','zh']) {
-        const packet = buildPacket(input,{target,lang,budget:1800})
+      for (const budget of [1800,6000]) {
+        const packet = buildPacket(input,{target,budget})
         assert.equal(packet.source,source)
         assert.equal(packet.target,target)
-        assert.ok(packet.text.length <= 1800)
+        assert.ok(packet.text.length <= budget)
         assert.equal(packet.coverage.shown,packet.requests.length)
         const back = parseText(JSON.stringify(packet))
         assert.deepEqual(back.users,packet.requests.map(i=>i.text))
@@ -151,12 +151,12 @@ test('Generic messages detect mixed IDs, ignore hidden parts and omit non-user r
 test('Labelled conversations respect code fences and line numbers. Plain text is opt-in', () => {
   const fence = '\x60\x60\x60'
   const input = ['System: hidden','User: task',fence,'Assistant: inside a code sample',fence,
-    'Tool: hidden','助手：说明','用户：后续指令'].join('\n')
+    'Tool: hidden','\u52a9\u624b\uff1a\u8bf4\u660e','\u7528\u6237\uff1a\u540e\u7eed\u6307\u4ee4'].join('\n')
   const s = parseText(input)
   assert.deepEqual(s.origins.map(i=>i.record),[2,8])
   assert.equal(s.users.length,2)
   assert.match(s.users[0],/inside a code sample/)
-  assert.deepEqual(s.notes,['说明'])
+  assert.deepEqual(s.notes,['\u8bf4\u660e'])
   assert.doesNotMatch(JSON.stringify(s),/hidden/)
   assert.throws(()=>parseText('a plain task'),/No supported/)
   assert.deepEqual(parseText('a plain task',{from:'text'}).users,['a plain task'])

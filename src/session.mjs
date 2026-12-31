@@ -18,7 +18,7 @@ export function scrub(text, counter = { masks: 0 }) {
     .replace(/\b(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s"'<>/]+@/gi, hide)
     .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie)["']?\s*[:=]\s*[^\n]+/gi, hide)
     .replace(/\b(?:bearer|basic)\s+[a-z0-9+._~/-]{8,}=*/gi, hide)
-    .replace(/(?:[\w-]{0,50}[_-])?(?:api[_-]?key|access[_-]?key|password|passwd|token|secret|private[_-]?key|client[_-]?secret|auth[_-]?token|pwd|密钥|密码)["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi, hide)
+    .replace(/(?:[\w-]{0,50}[_-])?(?:api[_-]?key|access[_-]?key|password|passwd|token|secret|private[_-]?key|client[_-]?secret|auth[_-]?token|pwd|\u5bc6\u94a5|\u5bc6\u7801)["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi, hide)
     .replace(/\b(?:sk-[\w-]{10,}|gh[pousr]_[\w-]{12,}|github_pat_[\w-]{12,}|glpat-[\w-]{12,}|xox[baprs]-[\w-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}|eyJ[\w-]{5,}\.[\w-]+\.[\w-]+)/g, hide)
     .replace(/(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^/\\\n"'<> ]+/g, '~')
 }

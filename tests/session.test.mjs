@@ -25,10 +25,10 @@ test('Claude separates tool errors from user feedback and excludes tool output',
   assert.doesNotMatch(JSON.stringify(s),/42 lines|File changed/)
 })
 test('Codex desktop structured answers survive while environment and developer text stay out', () => {
-  const a = JSON.stringify([{questionItemId:JSON.stringify(['id',0,'Pick a language']),answer:'中文'}])
+  const a = JSON.stringify([{questionItemId:JSON.stringify(['id',0,'Pick a language']),answer:'\u4e2d\u6587'}])
   const s = parse(codex('<environment_context>hidden</environment_context>'),codex('hidden','developer'),
     codex('goal'), codex('<send_user_message_question_reply>\n'+a+'\n</send_user_message_question_reply>'))
-  assert.deepEqual(s.users,['goal','Pick a language\n→ 中文'])
+  assert.deepEqual(s.users,['goal','Pick a language\n→ \u4e2d\u6587'])
 })
 test('Codex dual streams do not duplicate text and event-only sessions work', () => {
   const s = parse(event('user_message','run'),codex('run'),event('agent_message','ok'))
@@ -51,10 +51,10 @@ test('Arguments and compound commands never appear as test names', () => {
 })
 test('Known credential forms, ANSI escapes, home names and header values are masked', () => {
   const text = ['API_KEY="fake words"', 'Authorization: Bearer pretend', 'ghp_abcdefghijklmnopqrst',
-    'https://login:pass@host.local', '/Users/Example/path','sk-abcdefghijklmno', '密码=样例',
+    'https://login:pass@host.local', '/Users/Example/path','sk-abcdefghijklmno', '\u5bc6\u7801=\u6837\u4f8b',
     '-----BEGIN OPENSSH PRIVATE KEY-----\nprivate-data\n-----END OPENSSH PRIVATE KEY-----', '\x1b[33mhello\x1b[0m'].join('\n')
   const output = scrub(text)
-  assert.doesNotMatch(output,/fake|pretend|ghp_|Example|login|abcdefgh|样例|private-data|\x1b/)
+  assert.doesNotMatch(output,/fake|pretend|ghp_|Example|login|abcdefgh|\u6837\u4f8b|private-data|\x1b/)
   assert.match(output,/hello/)
   assert.match(output,/host.local/)
 })
@@ -77,7 +77,7 @@ test('Round trips keep corrections and discard stale assistant and worktree deta
   const second = buildBrief(followup,{lang:'zh'})
   assert.equal(second.text.split(MARK).length,2)
   assert.doesNotMatch(second.text,/checkout\.ts|97efb9a|debounce/)
-  assert.match(second.text,/最新/)
+  assert.match(second.text,/latest/)
 })
 test('Long sessions prioritize the goal and latest correction under a hard budget', () => {
   const s = example('claude')
@@ -85,8 +85,8 @@ test('Long sessions prioritize the goal and latest correction under a hard budge
   s.notes = ['a'.repeat(6000),'b'.repeat(6000)]
   s.files = ['a'.repeat(300)]
   s.checks = Array(6).fill({label:'python -m pytest',result:'tool error'})
-  for (const lang of ['en','zh']) for (const budget of [1800,2000,4200,6000,24000]) {
-    const b = buildBrief(s,{lang,budget,git:demoGit('claude')})
+  for (const budget of [1800,2000,4200,6000,24000]) {
+    const b = buildBrief(s,{budget,git:demoGit('claude')})
     assert.ok(b.text.length <= budget)
     assert.match(b.text,/ORIGINAL/)
     assert.match(b.text,/KEEP THIS/)

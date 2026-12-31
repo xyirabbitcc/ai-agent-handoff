@@ -5,83 +5,82 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>DiffCarry · AI Task Handoff</title>
+<title>DiffCarry — AI Agent Handoff</title>
 <meta name="description" content="Carry a task across Claude Code, Codex, Gemini CLI, Copilot, OpenCode and other AI tools. Merge conversations locally.">
-<link rel="canonical" href="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
+<link rel="canonical" href="https://xyirabbitcc.github.io/ai-agent-handoff/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="DiffCarry · AI Task Handoff">
-<meta property="og:description" content="Switch coding agents mid-task. See the latest correction, changed files and failing check in a working example.">
-<meta property="og:url" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/">
-<meta property="og:image" content="https://xyirabbitcc.github.io/claude-codex-task-handoff/share.png">
+<meta property="og:title" content="DiffCarry — AI Agent Handoff">
+<meta property="og:description" content="See which requirement vanished between two chats. Pin it before handing off to the next agent.">
+<meta property="og:url" content="https://xyirabbitcc.github.io/ai-agent-handoff/">
+<meta property="og:image" content="https://xyirabbitcc.github.io/ai-agent-handoff/share.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Claude Code to Codex handoff showing a corrected requirement, a Git change and a failed test.">
+<meta property="og:image:alt" content="DiffCarry comparing an AI handoff with the original user requests.">
 <meta name="twitter:card" content="summary_large_image">
 <style>/*CSS*/</style>
 </head>
 <body>
-<header>
- <nav class="wrap">
-  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-   <rect x="1" y="1" width="34" height="34" rx="10" fill="#6046eb"/>
-   <path d="M8 14h19l-5-5M28 22H9l5 5" stroke="white" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"/>
-  </svg><span>DiffCarry <span class="product" data-i="product">AI Task Handoff</span></span></div>
-  <div class="links"><span class="private"><i data-icon="shield"></i><span data-i="private"></span></span>
-    <a href="https://github.com/xyirabbitcc/claude-codex-task-handoff" class="repo" target="_blank" rel="noopener noreferrer" id="repo"><i data-icon="star"></i><span data-i="star"></span><span class="compact">GitHub</span></a>
-    <button class="plain" id="guide"><i data-icon="term"></i><span data-i="guide"></span></button>
-    <button class="plain" id="locale">中文</button></div>
- </nav>
-</header>
+<header><nav class="wrap">
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+ <rect width="40" height="40" rx="12" fill="#103c36"/><path d="M9 14h21l-6-6M31 26H10l6 6" stroke="#8df4c8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <span>DiffCarry</span><small>AI Agent Handoff</small></div>
+ <div class="links"><span class="private"><i data-icon="shield"></i> Runs locally</span>
+ <button class="plain" id="guide" aria-label="CLI guide"><i data-icon="term"></i><span>CLI guide</span></button>
+ <button class="plain" id="theme" aria-label="Switch theme" title="Switch theme"><i data-icon="moon"></i></button>
+ <a href="https://github.com/xyirabbitcc/ai-agent-handoff" class="repo" target="_blank" rel="noopener noreferrer" id="repo"><i data-icon="star"></i><span>Star on GitHub</span><span class="compact">GitHub</span></a>
+ </div>
+</nav></header>
 <main class="wrap">
  <div class="intro">
-  <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
-  <div class="open-row"><button id="paste"><i data-icon="chat"></i><span data-i="paste"></span></button><button id="open" class="dark"><i data-icon="folder"></i><span data-i="open"></span></button>
-  <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,.md" multiple hidden></div>
+  <div><h1>Switch agents. <span>Keep the task.</span></h1>
+   <p>Merge conversations, pin critical requests and check what survived the handoff.</p></div>
+  <div class="open-row"><button id="paste"><i data-icon="chat"></i>Paste chat</button>
+    <button id="open" class="dark"><i data-icon="folder"></i>Open files</button>
+    <input type="file" id="file" accept=".json,.jsonl,.ndjson,.txt,.md" multiple hidden></div>
  </div>
  <div class="workspace">
   <aside class="panel">
    <section>
-    <div class="label-row"><h2 data-i="route"></h2><span id="demoTag"></span></div>
+    <div class="label-row"><h2>Handoff route</h2><span id="demoTag"></span></div>
     <div class="route"><div class="agent" id="from"></div>
-      <button id="reverse"><i data-icon="swap"></i></button><div class="agent" id="to"></div>
+      <button id="reverse" aria-label="Reverse sample route" title="Reverse sample route"><i data-icon="swap"></i></button><div class="agent" id="to"></div>
     </div>
     <div class="source-row"><i data-icon="file"></i><span id="name"></span><button id="example" class="text"></button></div>
    </section>
    <section>
-    <div class="label-row"><h2 data-i="include"></h2><span id="count"></span></div>
+    <div class="label-row"><h2>Included context</h2></div>
     <div id="options">
-     <label><i data-icon="chat"></i><span data-i="requests"></span><button type="button" id="edit" class="text"></button></label>
-     <label><i data-icon="branch"></i><span data-i="files"></span><input id="files" type="checkbox" role="switch" checked></label>
-     <label><i data-icon="test"></i><span data-i="checks"></span><input id="checks" type="checkbox" role="switch" checked></label>
-     <label><i data-icon="bot"></i><span data-i="notes"></span><input id="notes" type="checkbox" role="switch" checked></label>
+     <div class="request-line"><i data-icon="chat"></i><span>User requests</span><button type="button" id="edit" class="text"></button></div>
+     <label><i data-icon="branch"></i><span>Files &amp; Git state</span><input id="files" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="test"></i><span>Recorded checks</span><input id="checks" type="checkbox" role="switch" checked></label>
+     <label><i data-icon="bot"></i><span>Assistant notes</span><input id="notes" type="checkbox" role="switch" checked></label>
     </div>
    </section>
    <section>
-    <div class="label-row"><h2><label for="budget" data-i="budget"></label></h2><output for="budget" id="cap"></output></div>
+    <div class="label-row"><h2><label for="budget">Character budget</label></h2><output for="budget" id="cap"></output></div>
     <input type="range" id="budget" min="1800" max="24000" step="1" value="6000">
-    <h2><label for="next" data-i="next"></label><small data-i="optional"></small></h2>
-    <textarea rows="2" id="next" maxlength="6000" spellcheck="false"></textarea>
+    <h2><label for="next">Next step</label><small>Optional</small></h2>
+    <textarea rows="2" id="next" maxlength="6000" spellcheck="false" placeholder="Start with the failing test. Keep the public API unchanged."></textarea>
    </section>
   </aside>
   <article class="panel">
    <div class="toolbar">
-    <div class="tabs"><button id="rich" data-i="rich"></button><button id="raw">Markdown</button><button id="json">JSON</button></div>
-    <div class="actions"><button id="download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span data-i="copy"></span></button></div>
+    <div class="tabs"><button id="rich">Brief</button><button id="audit">Audit <span id="issueCount"></span></button><button id="raw">Markdown</button><button id="json">JSON</button></div>
+    <div class="actions"><button id="download" aria-label="Download"><i data-icon="download"></i></button><button id="copy" class="primary"><i data-icon="copy"></i><span>Copy prompt</span></button></div>
    </div>
    <div id="paper" tabindex="0"></div>
    <div id="status"><span id="length"></span><span id="masks"></span></div>
   </article>
  </div>
- <footer><span><i data-icon="lock"></i><span data-i="foot"></span></span><div class="resources">
-   <button class="text" id="share" hidden><i data-icon="link"></i><span data-i="share"></span></button>
-   <button class="text" id="locate" data-i="locate"></button>
-  </div></footer>
+ <footer><span><i data-icon="lock"></i>Your files stay in this tab. Review sensitive details before sharing.</span>
+ <div class="resources"><button class="text" id="share" hidden><i data-icon="link"></i>Copy demo link</button><button class="text" id="locate">Where are my sessions?</button></div></footer>
 </main>
-<dialog id="modal"><div class="modal-title"><h2 id="modalTitle"></h2><button id="close" class="plain"><i data-icon="x"></i></button></div>
+<input id="baseline" type="file" accept=".json,.jsonl,.ndjson,.txt,.md" hidden>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="modal-title"><h2 id="modalTitle"></h2><button id="close" class="plain" aria-label="Close"><i data-icon="x"></i></button></div>
 <div id="modalBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<div id="dropzone" hidden><span data-i="dropzone"></span></div>
-<noscript>Open this file in a browser with JavaScript enabled. All processing is local.</noscript>
+<div id="dropzone" hidden><span>Drop one or more conversations</span></div>
+<noscript>Enable JavaScript to run the viewer locally.</noscript>
 <script type="module">
 /*JS*/
 </script>

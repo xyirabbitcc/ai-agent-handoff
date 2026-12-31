@@ -6,16 +6,18 @@ import { parseArgs } from 'node:util'
 import { names, other, clean, scrub, MARK } from '../src/session.mjs'
 import { fileURLToPath } from 'node:url'
 import { agents, sources, targets, launchCommand } from '../src/agents.mjs'
+import { auditHandoff, printAudit } from '../src/audit.mjs'
 import { mergeSessions } from '../src/relay.mjs'
 import { buildBrief, buildPacket } from '../src/brief.mjs'
 import { belongsHere, discover, readSession, select } from '../src/discover.mjs'
 import { snapshot, compare } from '../src/worktree.mjs'
 import { demoGit } from '../src/demo.mjs'
 
-const usage = `DiffCarry  ·  AI Task Handoff
+const usage = `DiffCarry  ·  AI Agent Handoff
 
   diffcarry formats                            List inputs and launch or paste targets
   diffcarry demo --from gemini --to cursor          Try a synthetic session
+  diffcarry audit before.json after.json       Compare user requests across handoffs
   diffcarry list                               Sessions in this project
   diffcarry preview [--file a --file b]       Print the handoff, no launch
   diffcarry to opencode --from copilot         Review Copilot CLI → OpenCode
@@ -36,7 +38,8 @@ Repeat --file in chronological order to merge. Use --file - for stdin.
   --explain          Show source positions and selection reasons on stderr
 
   --next "..."       Add a final user request
-  --lang en|zh       Handoff language (default en, original quotes preserved)
+  --pin N            Keep turn N in full or fail. Repeat for more turns
+  --strict           Exit 3 if audit finds loss, moves, excerpts or invalid records
   --budget 6000      Character cap, 1800–24000
   --no-notes         Exclude assistant messages
   --no-checks        Exclude check names and statuses
@@ -52,6 +55,8 @@ const cwd = process.cwd()
 const config = {}
 for (const k of ['from','to','session','budget','next','lang','html','conversation']) config[k] = { type: 'string' }
 for (const k of ['help','latest','json','explain','attach-here','no-notes','no-checks','no-git','copy','print','version']) config[k] = { type: 'boolean' }
+config.pin = { type:'string', multiple:true }
+config.strict = { type:'boolean' }
 config.file = { type:'string', multiple:true }
 config.help.short = 'h'
 const info = value => console.error(clean(value))
@@ -135,8 +140,22 @@ function clipboard(text) {
 async function main() {
   const { values: f, positionals } = parseArgs({ options: config, allowPositionals: true, strict: true })
   const [command, param] = positionals
-  if (f.version) return console.log('0.2.0')
+  if (f.version) return console.log('0.3.0')
   if (f.help || !command || command === 'help') return console.log(usage)
+  if (command === 'audit') {
+    if (positionals.length !== 3 || Object.keys(f).some(k => !['strict','json'].includes(k)) ||
+        param === '-' && positionals[2] === '-') {
+      throw new Error('Use diffcarry audit <before> <after> [--strict] [--json].')
+    }
+    const before = await readSession(param)
+    const after = await readSession(positionals[2])
+    const report = auditHandoff(before,after)
+    console.log(f.json ? JSON.stringify(report,null,2) : printAudit(report))
+    if (f.strict && !report.clean) process.exitCode = 3
+    return
+  }
+  if (f.strict) throw new Error('Use --strict with audit.')
+  if (f.pin?.some(n => !/^[1-9]\d*$/.test(n))) throw new Error('Use --pin followed by a positive user turn number.')
   if (command === 'formats') {
     console.log('Inputs (* project discovery)')
     for (const id of sources) console.log('  ' + id.padEnd(12) + agents[id].input + (agents[id].discover ? ' *' : ''))
@@ -156,7 +175,7 @@ async function main() {
   if (f.conversation !== undefined && !/^[1-9]\d*$/.test(f.conversation)) throw new Error('Choose a positive conversation number.')
   if (f.file?.filter(p => p === '-').length > 1) throw new Error('Read stdin only once.')
   if (command === 'demo' && (f.file || f.session || f.latest)) throw new Error('Use preview to read your own session.')
-  if (f.lang !== undefined && !['en','zh'].includes(f.lang)) throw new Error('Choose --lang en or --lang zh.')
+  if (f.lang !== undefined && !['en','zh'].includes(f.lang)) throw new Error('Only English output is available.')
   if ([f.file,f.session,f.latest].filter(Boolean).length > 1) throw new Error('Use only one of --file, --session and --latest.')
   if ([f.copy,f.print,f.html,f.json].filter(Boolean).length > 1) throw new Error('Choose one output mode.')
   if (command === 'save' && (f['no-git'] || f.copy || f.html || f.print || f.json || !param.endsWith('.carry.json'))) {
@@ -199,7 +218,7 @@ async function main() {
     const attach = !f['no-git'] && (!unbound || f['attach-here'])
     if (unbound && !attach) info('No project in import. Git excluded. Use --attach-here to bind this worktree.')
     const git = !attach ? null : demo ? demoGit(source.source) : snapshot(cwd)
-    const options = { target, lang: f.lang ?? 'en', next: f.next ?? '', budget: Number(f.budget ?? 6000), git,
+    const options = { target, pins: (f.pin || []).map(Number), next: f.next ?? '', budget: Number(f.budget ?? 6000), git,
       includeNotes: !f['no-notes'], includeFiles: !!attach, includeChecks: !f['no-checks'] }
     const b = buildBrief(source, options)
     info((demo ? 'Synthetic demo · ' : '') + names[source.source] + ' → ' + names[b.target] +
@@ -210,7 +229,7 @@ async function main() {
     if (parsed.length > 1) info(parsed.length + ' sessions · ' + source.stats.overlap + ' overlapping turns removed')
     if (f.explain) for (const item of b.items) {
       info('#' + (item.i + 1) + '  ' + item.source + ' ' + item.segment + '/' + item.record + '  ' + item.reason +
-        (item.inherited ? ' · carried' : '') + (item.shortened ? ' · excerpt' : ''))
+        (item.pinned ? ' · pinned' : '') + (item.inherited ? ' · carried' : '') + (item.shortened ? ' · excerpt' : ''))
     }
     if (f.json) return console.log(JSON.stringify(buildPacket(source, options), null, 2))
     if (f.html) return saveReview(f.html, source, git, options)

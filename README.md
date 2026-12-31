@@ -1,82 +1,100 @@
-# DiffCarry · AI Task Handoff
+# DiffCarry · AI Agent Handoff
 
-**Switch agents without explaining the task again.** Carry the original goal, the latest correction and evidence from your working tree into a fresh conversation.
+**Switch coding agents without losing the correction that mattered.** Merge chats, pin requirements and check what made it into the next prompt. Runs locally as a CLI, JavaScript library or offline page.
 
-[Try Gemini CLI → Cursor](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=gemini&to=cursor&lang=en) · [Try ChatGPT → Codex](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=chatgpt&to=codex&lang=en) · [Claude Code → Codex](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=claude&to=codex&lang=en) · [中文](README.zh-CN.md) · [Offline HTML](https://github.com/xyirabbitcc/claude-codex-task-handoff/raw/refs/heads/main/docs/index.html) · [MIT](LICENSE)
+[**Try the missing-request demo →**](https://xyirabbitcc.github.io/ai-agent-handoff/?from=gemini&to=codex&demo=audit) · [Open the editor](https://xyirabbitcc.github.io/ai-agent-handoff/) · [Download offline HTML](https://github.com/xyirabbitcc/ai-agent-handoff/raw/refs/heads/main/docs/index.html) · [API & formats](FORMATS.md) · [MIT](LICENSE)
 
 > “Only retry network failures. Never retry a cancelled upload or an HTTP 4xx.”
 
-You start a fix in Gemini CLI. You change your mind about retries. The cancellation test still fails. Now you want Codex to pick it up. In the same project, run
+Your next agent gets “retry failed uploads” and a failing test. The exception above disappeared. **Try it in 10 seconds** — [open the example](https://xyirabbitcc.github.io/ai-agent-handoff/?from=gemini&to=codex&demo=audit), click **Restore**, then open **Brief** and pin request 2. Check the exact outgoing text in **Markdown**.
+
+[![DiffCarry request audit with a missing cancellation rule and a Restore button](assets/audit.png)](https://xyirabbitcc.github.io/ai-agent-handoff/?from=gemini&to=codex&demo=audit)
+
+## Run a handoff
+
+With Node.js 20 or newer, try a synthetic session first. Preparing the handoff uses no model, API key or third-party runtime package.
 
 ```sh
-npx github:xyirabbitcc/claude-codex-task-handoff to codex --from gemini
+npx github:xyirabbitcc/ai-agent-handoff demo --from gemini --to codex --pin 2
 ```
 
-Review the exact text first. Type `yes` to open the installed CLI. For Cursor, Windsurf or another chat, use `--copy` and paste it yourself. Preparing a handoff runs locally without a model call or API key.
-
-[![DiffCarry showing a Gemini CLI to Cursor handoff, source references and a failed upload test](assets/preview.png)](https://xyirabbitcc.github.io/claude-codex-task-handoff/?from=gemini&to=cursor&lang=en)
-
-## What can I transfer?
-
-| Source | Read a file | Discover in current project | Start a new CLI chat |
-| --- | --- | --- | --- |
-| Claude Code, Codex | JSONL | Yes | Yes |
-| Gemini CLI | JSON / JSONL | JSONL | Yes |
-| GitHub Copilot CLI | `events.jsonl` | Yes | Yes |
-| OpenCode | Session export JSON | — | Yes |
-| ChatGPT | JSON with `mapping` and `current_node` | — | Paste |
-| Cursor, Windsurf, other tools | Role-labelled text or a role/content message export | — | Paste |
-
-For any destination that accepts text, choose **Markdown**. A single task description works too. Use **Paste text** and tick the single-request option, or pass `--from text`. Direct launch requires the corresponding CLI on PATH and your own login. DiffCarry starts a new conversation. It leaves native session stores alone and does not transfer your code or credentials.
-
-## Try the merge in 30 seconds
-
-Open the [viewer](https://xyirabbitcc.github.io/claude-codex-task-handoff/), drop multiple files and put them in order. Select just the requests you need, check the source references and copy the prompt. The JSON tab exports a reusable [handoff packet](handoff.schema.json). The viewer also opens offline as a single [HTML file](docs/index.html). The demo link only carries example names and language.
-
-Or use Node.js 20+ with the synthetic fixtures. There are no runtime npm dependencies.
+To work locally, clone once and link the command.
 
 ```sh
-git clone https://github.com/xyirabbitcc/claude-codex-task-handoff.git
-cd claude-codex-task-handoff
-node bin/diffcarry.mjs preview --file examples/messages.json --file examples/transcript.txt --to cursor --explain
-```
-
-The first chat ends where the second begins. The five user turns become four. You keep the cancellation bug and the later request for an offline test. The original assistant's outdated status drops out. `--explain` prints source positions and selection reasons to stderr, leaving stdout ready for piping.
-
-Run `npm link` in the clone for the `diffcarry` command, then switch to your project. The original Claude Code ↔ Codex shortcuts and v0.1 checkpoints still work.
-
-```sh
+git clone https://github.com/xyirabbitcc/ai-agent-handoff.git
+cd ai-agent-handoff
+npm link
 diffcarry formats
-diffcarry list
-diffcarry to codex                            # Claude Code → Codex
-diffcarry to claude --latest                  # Codex → Claude Code
-diffcarry to gemini --from copilot
-diffcarry to cursor --file chat.json --copy
-diffcarry preview --file history.json --conversation 2 --to opencode --json > ../handoff.json
-diffcarry preview --file ../handoff.json --to windsurf --no-notes
 ```
 
-| Goal | Flags |
+In your own project, pause your current agent, run `diffcarry list` and pick a route.
+
+```sh
+diffcarry to codex --from gemini
+diffcarry to claude                           # Codex → Claude Code
+diffcarry to codex                            # Claude Code → Codex
+diffcarry to opencode --from copilot
+diffcarry to cursor --file chat.json --copy
+```
+
+Direct launch requires a locally installed CLI and your own login. Review the prompt and type `yes` in an interactive terminal to start a fresh conversation. The original sessions stay untouched. Cursor, Windsurf and web chats use copy and paste. No code or native session credentials are migrated.
+
+## Test what survives
+
+Run these commands in the clone. All fixtures are synthetic.
+
+```sh
+# The second file is missing the cancellation rule.
+diffcarry audit examples/messages.json examples/incomplete.json
+
+# Merge two chats and keep request 2 in full.
+diffcarry preview --file examples/messages.json --file examples/transcript.txt --pin 2 --to cursor --explain --json > ../handoff.json
+
+# Gate a workflow on the result.
+diffcarry audit examples/messages.json ../handoff.json --strict
+```
+
+The first audit reports a missing request at position 2. The merge turns five requests into four by matching the repeated boundary. The strict audit passes because all three original requests remain in order, followed by the new one.
+
+| Control | What it checks |
 | --- | --- |
-| Choose a session | `--session <unique-id-prefix>` or `--latest` by file modification time |
-| Pipe a chat from another tool | `--file -` for stdin, repeat `--file` oldest first |
-| Set the next step | `--next "Fix cancellation first. Leave changes uncommitted."` |
-| Control the prompt | `--lang zh`, `--budget 4000`, `--no-notes`, `--no-checks`, `--no-git` |
-| Bring a chat without a project path into this Git project | `--attach-here` after checking the directory |
-| Review without launching | `--print`, `--copy`, `--json` or `--html ../review.local.html` |
+| `--pin 2` | Includes that normalized request in full or blocks export. Repeat the flag to pin more turns. |
+| `--explain` | Shows which source record each excerpt came from and why it was selected. |
+| `audit --strict` | Returns exit code 3 for missing or moved requests, detected excerpts or invalid records. Edits count as a removal and an addition. |
+| `check` and `resume` | Return exit code 2 on a stale Git checkpoint, including edits to files that were already dirty. |
 
-## What survives a handoff?
+The audit matches exact text after normalization and masking. It cannot judge meaning. Review both sides when instructions change. The CLI audit only prints positions and counts, so it can run in CI without printing chat text.
 
-1. **The active conversation.** Replay supported Gemini edits and rewinds, follow the selected ChatGPT branch and ignore recognized system, reasoning and raw tool result fields.
-2. **Your corrections.** Merge only the exact overlap between adjacent histories. Repetitions inside one session stay. An extractive budget gives the latest user turn, original goal and optional next step priority. Remaining slots favor likely constraints. Every excerpt points to a source record.
-3. **Current evidence.** Only the last session supplies assistant notes, edit targets and logged checks. The CLI can add a fresh Git snapshot. A tool reporting success alone cannot prove a test passed. Notes are unverified.
-4. **A clean return trip.** Re-import a DiffCarry packet or marked Markdown to recover its selected user requests. Historical snapshots, check results and nested notes stay behind.
+## Supported routes
 
-See [format support, the JavaScript API and limitations](FORMATS.md) for exact input shapes and [synthetic examples](examples/). The bodies of handoffs are ordinary Markdown. An external tool can produce a simple role/content array without implementing a vendor adapter.
+| Source | Input | Find by project | Destination |
+| --- | --- | --- | --- |
+| Claude Code, Codex | JSONL | Yes | Launch or paste |
+| Gemini CLI | JSON / JSONL | JSONL | Launch or paste |
+| GitHub Copilot CLI | `events.jsonl` | Yes | Launch or paste |
+| OpenCode | Session export JSON | File | Launch or paste |
+| ChatGPT | `mapping` and `current_node` JSON | File | Paste |
+| Cursor, Windsurf and other assistants | Role-labelled transcript or role/content messages | File or paste | Paste |
+
+Choose **Markdown** for any assistant that accepts text. The interface and generated guidance are in English. Source messages keep their original language.
+
+[![Light theme editor with the second Gemini request pinned for a new Codex conversation](assets/preview.png)](https://xyirabbitcc.github.io/ai-agent-handoff/?from=gemini&to=codex)
+
+## Build your own workflow
+
+| Goal | Command or option |
+| --- | --- |
+| Choose a session | `--session <unique-id-prefix>` or `--latest` by modification time |
+| Merge exports | Repeat `--file` from oldest to newest. Use `--file -` for stdin. |
+| Select one ChatGPT conversation | `--file conversations.json --conversation 2` |
+| Set the next step | `--next "Test cancellation first. Leave the changes uncommitted."` |
+| Control the prompt | `--budget 4000`, `--no-notes`, `--no-checks`, `--no-git` |
+| Bind a chat with no project metadata | `--attach-here` after checking the directory |
+| Export without launching | `--print`, `--copy`, `--json` or `--html ../review.local.html` |
+
+The [JavaScript API](FORMATS.md#javascript-api) reads role/content messages and provider exports. The [JSON packet](handoff.schema.json) contains only the reviewed prompt, selected requests and their references. Importing it again recovers the selected user turns and drops stale assistant notes and tool state. A [worked example](examples/audit.mjs) runs with `node examples/audit.mjs`.
 
 ## Catch a stale handoff
-
-Even when `git status` looks identical, the contents of a modified file may have changed.
 
 ```sh
 diffcarry save ../upload.carry.json --from gemini --to codex --latest
@@ -84,21 +102,16 @@ diffcarry check ../upload.carry.json
 diffcarry resume ../upload.carry.json
 ```
 
-If a covered file, branch, HEAD or index changed, `check` and `resume` report the difference and exit with status 2. Generate a new handoff from the current project. A private checkpoint contains a prompt and fingerprints. It cannot undo changes.
+The CLI compares worktree identity, branch, HEAD, the staged index and visible dirty paths. If a covered file changes again, it blocks the launch. Regenerate the brief after reviewing the changes. A checkpoint contains fingerprints and a prompt. It cannot restore files.
 
 ## Privacy and limits
 
-- Review every prompt. Pattern-based masking can miss sensitive text and filenames. Treat imported conversations as untrusted. The private HTML report can contain enabled categories outside the current character budget. Keep checkpoints, reports and exports out of version control.
-- A matching native project can include Git state. An unbound chat defaults to text only. For an export from another project, pass `--no-git`. The viewer cannot inspect your worktree.
-- Direct launch requires an interactive terminal and confirmation. The prompt is passed as a process argument without a shell. It may appear in process listings. The target CLI can send it to its provider. Clipboard managers may also keep copies.
-- Version-specific formats may change. The tests use synthetic fixtures, including negative cases, and exercise the handoff format independently of live provider accounts.
+- The [viewer](docs/index.html) works offline, including comparisons. Share links carry only sample options. The browser sees only the files you supply. Unbound imports omit Git by default and a foreign project requires `--no-git`.
+- Masking can miss sensitive data. Check the full outgoing text before sharing. A private HTML report may contain enabled history outside the character budget. Keep reports, exports and checkpoints out of version control.
+- Launch passes a single prompt argument without a shell. It can appear in process listings. The agent can send it to its provider. Clipboard managers may keep copies.
+- The Git check excludes ignored and sensitive-looking paths from visible coverage. Files above 8 MiB or past a cumulative 48 MiB use metadata checks. See [exact limits](FORMATS.md).
+- Provider exports can change. The tests use synthetic fixtures. Please [report missing formats](https://github.com/xyirabbitcc/ai-agent-handoff/issues/new) with a minimal invented example.
 
-## Development
+## Contribute
 
-```sh
-node --test
-node scripts/build.mjs
-git diff --exit-code -- docs/index.html
-```
-
-[Contributing](CONTRIBUTING.md) · [Report an unsupported export with a synthetic sample](https://github.com/xyirabbitcc/claude-codex-task-handoff/issues/new)
+Run `node --test`, then `node scripts/build.mjs` and `git diff --exit-code -- docs/index.html`. See [Contributing](CONTRIBUTING.md) to add an adapter or test a new export. If DiffCarry caught a lost instruction for you, a GitHub star helps others find it.

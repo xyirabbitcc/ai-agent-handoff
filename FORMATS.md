@@ -12,7 +12,7 @@ The durable integration point is a list of role/content messages. A provider-spe
 ]
 ```
 
-A `messages` wrapper or one object per JSONL line also works. Text parts with `type` set to `text`, `input_text` or `output_text` are supported. Standard role fields are required. Only user requests and visible assistant text are quoted. Include only one conversation per file. For plain chat logs, start lines with `User:` and `Assistant:` or `用户：` and `助手：`. Role labels inside fenced code blocks are literal. Text labels cannot authenticate who wrote a message. For a raw task use `--from text` deliberately.
+A `messages` wrapper or one object per JSONL line also works. Text parts with `type` set to `text`, `input_text` or `output_text` are supported. Standard role fields are required. Only user requests and visible assistant text are quoted. Include only one conversation per file. For plain chat logs, start lines with `User:` and `Assistant:`. Role labels inside fenced code blocks are literal. Text labels cannot authenticate who wrote a message. For a raw task use `--from text` deliberately.
 
 ## JavaScript API
 
@@ -24,7 +24,7 @@ import { parseText, mergeSessions, buildPacket } from './src/index.mjs'
 const earlier = parseText('User: Fix retry\nUser: No new dependencies')
 const later = parseText('[{"role":"user","content":"No new dependencies"},{"role":"user","content":"Test cancellation"}]')
 const handoff = buildPacket(mergeSessions([earlier, later]), {
-  target: 'cursor', budget: 4000, lang: 'en', includeNotes: false
+  target: 'cursor', budget: 4000, pins: [2], includeNotes: false
 })
 console.log(handoff.text)
 console.log(handoff.requests.map(r => [r.segment, r.record, r.reason]))
@@ -56,8 +56,27 @@ Reference formats include [Gemini chat recording types](https://github.com/googl
 
 1. Read in caller-supplied order. Produce only recognized user and assistant text, narrow tool labels, status evidence and relative edit paths. A logged tool success has a different meaning from a numeric process exit. A nonzero exit and a tool error both warrant investigation.
 2. Mask recognized secrets before excerpting. Cap each parsed turn at about 24,000 UTF-16 units, retaining both ends. Detect the longest identical suffix/prefix of consecutive normalized request sequences with the Knuth–Morris–Pratt prefix function. This requires a linear number of turn comparisons per incoming session. Equality is tested after normalization. Separate requests can become identical after redaction.
-3. Retain the newest session's assistant notes, checks and edit targets only. Give the original goal, last user turn and additional next step reserved space. In a single pass, bucket remaining turns by likely constraints using English and Chinese phrases, then recency. Emit the selected excerpts in chronological order. The hard Markdown budget defaults to 6,000 UTF-16 units and accepts 1,800–24,000. This is a character budget, independent of model tokenizers. JSON framing is extra.
+3. Retain the newest session's assistant notes, checks and edit targets only. Give the original goal, last user turn and additional next step reserved space. In a single pass, bucket remaining turns by likely constraints using multilingual phrases, then recency. Emit the selected excerpts in chronological order. The hard Markdown budget defaults to 6,000 UTF-16 units and accepts 1,800–24,000. This is a character budget, independent of model tokenizers. JSON framing is extra.
 4. Preserve visible source references. `record` is a one-based nonblank JSONL record, document traversal position or labelled transcript line. ChatGPT positions count active-path nodes including the root. `segment` numbers the ordered input sessions. A supplied next step has its own virtual segment. For repeated exports, the current merge assigns segment numbers. A prior source and record can be carried by the portable packet. Plain Markdown lacks those references. `constraint` is a heuristic label. Earlier requests may still conflict with newer ones, so review the selection.
+
+## Pin a non-negotiable request
+
+`--pin 2 --pin 4` reserves space for the complete second and fourth user turns after merging. Use one-based turn positions. Source records printed by `--explain` can differ from these positions because a session includes other events. Pins cover normalized, masked text. The formatter refuses already excerpted turns, out-of-range positions and budgets that cannot fit pinned text and the latest turn. A pin controls inclusion. It gives no extra authority to the instruction. Imports never set pins on your behalf.
+
+## Audit request retention
+
+```sh
+diffcarry audit examples/messages.json examples/incomplete.json --strict
+diffcarry audit examples/messages.json examples/messages.json --json
+```
+
+The first command intentionally exits with status 3. The second exits with status 0. Run `auditHandoff(before, after)` on parsed sessions for the same result from JavaScript. The audit compares normalized user turns only. It reads no live Git state and emits only counts and positions. A JSON report uses `diffcarry/audit/1`. Rows have one-based `before` and `after` positions or null, a state and an optional excerpt flag.
+
+- Pair equal requests in occurrence order. Distinct occurrences of repeated wording remain distinct.
+- Track the longest increasing subsequence of matched positions to distinguish stable order from movement. Insertions leave unchanged requests in order. For n turns, the position pass costs O(n log n) time and O(n) space after indexing.
+- An edit is reported as one missing request and one addition. This detects even a single dropped negation. The algorithm cannot infer intent or decide which version is correct. Redaction or normalization can make distinct texts identical.
+- Strict mode exits 3 for missing or moved requests, known excerpts or malformed records. Added requests alone are allowed. A usage or read error exits 1. Without `--strict`, inspect `clean` in the report.
+- Use the complete input as the baseline. A selected packet contains only the exported subset. Pasted Markdown loses per-turn excerpt metadata. The audit cannot recover omitted history or verify commands, files or assistant claims.
 
 ## Choose the right artifact
 

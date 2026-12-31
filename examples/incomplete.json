@@ -1,0 +1,20 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "Synthetic metadata"
+    },
+    {
+      "role": "user",
+      "content": "Retry failed uploads after a connection drop. Keep the public API unchanged."
+    },
+    {
+      "role": "assistant",
+      "content": "The retry timer still fires when the user clicks Cancel during backoff. The cancellation test fails."
+    },
+    {
+      "role": "user",
+      "content": "Fix the cancellation race first. Add a regression test and leave the changes uncommitted."
+    }
+  ]
+}
